@@ -59,6 +59,12 @@ fun AlbumDetailScreen(
     val totalMin = songs.sumOf { it.duration } / 60_000
     val length = if (totalMin >= 60) "${totalMin / 60}h ${totalMin % 60}m" else "${totalMin}m"
 
+    // Audiobooks get their own page: resume button, chapters with progress, time left
+    if (isBook) {
+        BookPage(albumName, artistName, songs, onBack, onSongClick, viewModel, deleteSongs)
+        return
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),

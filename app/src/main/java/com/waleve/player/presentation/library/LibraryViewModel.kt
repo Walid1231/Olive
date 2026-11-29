@@ -42,6 +42,24 @@ class LibraryViewModel @Inject constructor(
     /** Real progress: how far into each chapter you are (finished chapters = 100%). */
     fun bookProgress(chapters: List<Song>): Float = positions.bookProgress(chapters)
 
+    /** 0..1 for one chapter (finished = 1). */
+    fun chapterProgress(song: Song): Float = positions.progress(song)
+
+    /** Where you stopped in a chapter. */
+    fun chapterPosition(song: Song): Long = positions.position(song)
+
+    /** The chapter to resume: the last one you listened to (or the next one if you finished it). */
+    fun resumeIndex(chapters: List<Song>): Int {
+        if (chapters.isEmpty()) return 0
+        val last = chapters.withIndex().filter { positions.savedAt(it.value) > 0 }.maxByOrNull { positions.savedAt(it.value) }
+            ?: return chapters.indexOfFirst { positions.progress(it) < 0.995f }.coerceAtLeast(0)
+        return if (positions.progress(last.value) >= 0.995f) {
+            // Finished that chapter → the next unfinished one after it (or the first unfinished one)
+            (last.index + 1 until chapters.size).firstOrNull { positions.progress(chapters[it]) < 0.995f }
+                ?: chapters.indexOfFirst { positions.progress(it) < 0.995f }.coerceAtLeast(0)
+        } else last.index
+    }
+
     private val _selectedTab = MutableStateFlow(0)
     val selectedTab: StateFlow<Int> = _selectedTab.asStateFlow()
 
