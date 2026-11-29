@@ -1,11 +1,9 @@
-## Olive 1.5.18
+## Olive 1.5.19
 
-- Downloaded songs and audiobooks now show their real names instead of "Olive"
-- Audiobook progress is exact: it shows how far you are in each chapter and how much time is left
-- Continue listening shows Now playing / Paused, and tapping it plays or pauses
-- New sort menu with clear icons for songs and audiobooks
-- Swipe the mini player left or right to skip songs
-- Now Playing takes its colours from the cover, and you can swipe the cover to skip
-- The "All chapters" list is folded away so the audiobook page is tidier
-- Loading screens show placeholders instead of a spinner
-- Nothing is hidden behind the mini player any more
+- Music controls on the lock screen: play, pause, next and previous. Audiobooks also get back 15 s and forward 30 s
+- Not showing on your lock screen? Settings → "Player on lock screen" opens the right setting
+- Audiobook mode in Now Playing: back 15 s / forward 30 s buttons, chapter number and time left
+- Every audiobook has its own page: Resume button, chapters with progress, time left
+- Cleaner names: YouTube labels like "Bengali Audiobook", hashtags and emojis are removed, and the writer is shown as the author
+- Up next: see what plays next, tap to jump, hold and drag to reorder, swipe to remove. "Play next" and "Add to queue" in song menus
+- The cover flies from the mini player into Now Playing
