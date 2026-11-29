@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import com.waleve.player.presentation.components.sharedCover
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
@@ -359,6 +360,8 @@ fun NowPlayingScreen(
                 Box(
                     modifier = Modifier
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        // Flies in from the mini player's cover
+                        .sharedCover()
                         .graphicsLayer {
                             scaleX = artScale; scaleY = artScale
                             translationX = artDrag.value

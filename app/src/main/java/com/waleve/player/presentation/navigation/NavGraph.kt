@@ -122,6 +122,7 @@ fun NavGraph(
         }
 
         composable<NowPlayingRoute> {
+            androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalCoverScope provides this) {
             val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
             val sleepTimerRemaining by playerViewModel.sleepTimerRemaining.collectAsStateWithLifecycle()
             val playlistVm: PlaylistViewModel = hiltViewModel()
@@ -146,6 +147,7 @@ fun NavGraph(
                 sleepTimerRemaining = sleepTimerRemaining,
                 playlistViewModel   = playlistVm,
             )
+            }
         }
 
         composable<DownloadRoute> {

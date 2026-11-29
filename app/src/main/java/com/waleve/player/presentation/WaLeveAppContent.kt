@@ -31,6 +31,7 @@ import com.waleve.player.presentation.theme.WaLeveTheme
 import com.waleve.player.presentation.update.AppUpdateViewModel
 import com.waleve.player.presentation.update.UpdateDialog
 
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 fun WaLeveAppContent() {
     val themeViewModel: ThemeViewModel = hiltViewModel()
@@ -106,15 +107,23 @@ fun WaLeveAppContent() {
         }
 
         // Lets any list show "playing" vs "paused" for the current song without passing it everywhere
+        // Shared transitions: the cover flies between the mini player and Now Playing
+        androidx.compose.animation.SharedTransitionLayout {
         androidx.compose.runtime.CompositionLocalProvider(
             com.waleve.player.presentation.components.LocalPlaybackActive provides playerState.isPlaying,
+            com.waleve.player.presentation.components.LocalSharedScope provides this,
         ) {
         Scaffold(
             containerColor = Color.Transparent,
             // Screens handle the status bar themselves; don't add it twice (that was the big empty gap on top)
             contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                if (showBottomBar) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
+                    exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
+                ) {
+                    androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalCoverScope provides this) {
                     Column(modifier = Modifier.navigationBarsPadding()) {
                         var togetherSheet by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         com.waleve.player.presentation.together.TogetherBanner(onClick = { togetherSheet = true })
@@ -152,6 +161,7 @@ fun WaLeveAppContent() {
                             },
                         )
                     }
+                    }
                 }
             },
         ) { paddingValues ->
@@ -160,9 +170,12 @@ fun WaLeveAppContent() {
                 playerViewModel = playerViewModel,
                 isNightMode = isNightMode,
                 onThemeToggle = themeViewModel::toggleTheme,
-                modifier = Modifier.fillMaxSize().padding(paddingValues)
+                // Now Playing is full-screen right away (the bar fades out on top of it)
+                modifier = Modifier.fillMaxSize()
+                    .padding(if (showBottomBar) paddingValues else androidx.compose.foundation.layout.PaddingValues(0.dp))
                     .then(if (showBottomBar) Modifier.fadeBottomEdge() else Modifier),
             )
+        }
         }
         }
     }
