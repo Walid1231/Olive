@@ -344,7 +344,7 @@ class PlaybackController @Inject constructor(
         .setUri(path)
         .setMediaMetadata(
             MediaMetadata.Builder()
-                .setTitle(title)
+                .setTitle(com.waleve.player.domain.model.TitleCleaner.display(title, artist))
                 // The lock screen shows title + artist: for a book chapter, also say which book
                 .setArtist(if (isAudiobook && album.isNotBlank() && !album.equals(title, ignoreCase = true)) "$album · $artist" else artist)
                 .setAlbumTitle(album)

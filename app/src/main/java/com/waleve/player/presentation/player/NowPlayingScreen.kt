@@ -156,7 +156,8 @@ fun NowPlayingScreen(
     val playerViewModel: PlayerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val lyrics by playerViewModel.lyrics.collectAsStateWithLifecycle()
 
-    val displayTitle  = cleanTrackTitle(song?.title)
+    val isBook = song?.isAudiobook == true
+    val displayTitle  = cleanTrackTitle(song?.title?.let { com.waleve.player.domain.model.TitleCleaner.display(it, song.artist) })
     val displayArtist = cleanArtistName(song?.artist)
     // Context label: show album name like Spotify shows playlist name
     val contextLabel  = song?.album?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Now Playing"
@@ -421,6 +422,25 @@ fun NowPlayingScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (isBook) {
+                        // Audiobook: which chapter, and how long the rest of the book takes at this speed
+                        val q = playerState.queue
+                        val idx = playerState.currentIndex
+                        val leftMs = remember(q, idx, playerState.duration, playerState.currentPosition / 10_000, playerState.playbackSpeed) {
+                            val rest = q.drop(idx + 1).sumOf { it.duration }
+                            ((playerState.duration - playerState.currentPosition).coerceAtLeast(0L) + rest) /
+                                playerState.playbackSpeed.coerceAtLeast(0.25f).toDouble()
+                        }.toLong()
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            buildString {
+                                if (q.size > 1 && idx >= 0) append("Chapter ${idx + 1} of ${q.size}  ·  ")
+                                append("${formatBookLeft(leftMs)} left")
+                            },
+                            color = accentColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(16.dp))
                 IconButton(
@@ -538,6 +558,18 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (isBook) {
+                    // Audiobook: chapter skip on the sides, ⏪15 / ⏩30 next to play
+                    IconButton(onClick = onPrevious, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Filled.SkipPrevious, "Previous chapter", tint = NpInk.copy(alpha = 0.55f), modifier = Modifier.size(26.dp))
+                    }
+                    IconButton(onClick = { playerViewModel.skipBy(-15_000) }, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            androidx.compose.ui.res.painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15),
+                            "Back 15 seconds", tint = NpInk, modifier = Modifier.size(36.dp),
+                        )
+                    }
+                } else {
                 // Shuffle
                 IconButton(onClick = onToggleShuffle, modifier = Modifier.size(44.dp)) {
                     Icon(
@@ -549,6 +581,7 @@ fun NowPlayingScreen(
                 // Previous
                 IconButton(onClick = onPrevious, modifier = Modifier.size(52.dp)) {
                     Icon(Icons.Filled.SkipPrevious, "Previous", tint = NpInk, modifier = Modifier.size(36.dp))
+                }
                 }
                 // Play / Pause — large white circle
                 Box(
@@ -567,6 +600,17 @@ fun NowPlayingScreen(
                         modifier = Modifier.size(36.dp),
                     )
                 }
+                if (isBook) {
+                    IconButton(onClick = { playerViewModel.skipBy(30_000) }, modifier = Modifier.size(56.dp)) {
+                        Icon(
+                            androidx.compose.ui.res.painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30),
+                            "Forward 30 seconds", tint = NpInk, modifier = Modifier.size(36.dp),
+                        )
+                    }
+                    IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
+                        Icon(Icons.Filled.SkipNext, "Next chapter", tint = NpInk.copy(alpha = 0.55f), modifier = Modifier.size(26.dp))
+                    }
+                } else {
                 // Next
                 IconButton(onClick = onNext, modifier = Modifier.size(52.dp)) {
                     Icon(Icons.Filled.SkipNext, "Next", tint = NpInk, modifier = Modifier.size(36.dp))
@@ -585,6 +629,7 @@ fun NowPlayingScreen(
                         },
                         modifier = Modifier.size(22.dp),
                     )
+                }
                 }
             }
 
@@ -1094,3 +1139,13 @@ private fun cleanArtistName(raw: String?): String =
 
 /** Text / icon colour on the light glass Now Playing screen. */
 private val NpInk: androidx.compose.ui.graphics.Color get() = GlassInk
+
+/** "2h 05m" / "14m" / "<1m" — time left in an audiobook. */
+private fun formatBookLeft(ms: Long): String {
+    val m = ms / 60_000
+    return when {
+        m >= 60 -> "${m / 60}h ${(m % 60).toString().padStart(2, '0')}m"
+        m >= 1 -> "${m}m"
+        else -> "<1m"
+    }
+}

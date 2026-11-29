@@ -169,9 +169,9 @@ interface SongDao {
     @Query("UPDATE songs SET albumArtUri = :albumArtUri WHERE id = :songId")
     suspend fun updateAlbumArtUri(songId: Long, albumArtUri: String)
 
-    /** Replace a fake folder-name album ("Olive") with the real name; no-op when already right. */
-    @Query("UPDATE songs SET album = :album, title = :title WHERE path = :path AND (album != :album OR title != :title)")
-    suspend fun repairAlbum(path: String, album: String, title: String)
+    /** Clean names from a rescan (fake "Olive" albums, long YouTube titles); no-op when already right. */
+    @Query("UPDATE songs SET title = :title, album = :album, artist = :artist WHERE path = :path AND (title != :title OR album != :album OR artist != :artist)")
+    suspend fun repairNames(path: String, title: String, album: String, artist: String)
 
     /** Find a recently-added song by title for post-download tagging */
     @Query("SELECT * FROM songs WHERE title LIKE :titlePattern ORDER BY dateAdded DESC LIMIT 5")

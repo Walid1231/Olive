@@ -49,9 +49,9 @@ class LocalMusicRepositoryImpl @Inject constructor(
                 songDao.setMediaTypeForPaths(chunk, type)
             }
         }
-        // Rows saved before the "Olive" album fix still carry the folder name → give them their real name
-        scanned.filter { it.albumFixed }.forEach {
-            songDao.repairAlbum(it.entity.path, it.entity.album, it.entity.title)
+        // Rows saved before the name clean-up still carry "Olive" / long YouTube names → give them the clean ones
+        scanned.filter { it.renamed }.forEach {
+            songDao.repairNames(it.entity.path, it.entity.title, it.entity.album, it.entity.artist)
         }
         // New downloads: give them their saved cover + YouTube id now that they're in the library
         runCatching { coverStore.applyPending() }
@@ -73,7 +73,7 @@ class LocalMusicRepositoryImpl @Inject constructor(
             if (audiobook) SongEntity.MEDIA_AUDIOBOOK else SongEntity.MEDIA_MUSIC,
         )
 
-    private class Scanned(val entity: SongEntity, val albumFixed: Boolean = false)
+    private class Scanned(val entity: SongEntity, val renamed: Boolean = false)
 
     override fun getAllSongs(): Flow<List<Song>> =
         songDao.getAllSongs().map { list -> list.map { it.toDomain() } }
@@ -203,16 +203,24 @@ class LocalMusicRepositoryImpl @Inject constructor(
                 val flaggedSpoken = (audiobookCol >= 0 && cursor.getInt(audiobookCol) == 1) ||
                     (podcastCol >= 0 && cursor.getInt(podcastCol) == 1)
                 // No title tag → Android uses the file name, which for our downloads ends in " [videoId]"
-                val title = (cursor.getString(titleCol) ?: "Unknown").replace(VIDEO_ID_SUFFIX, "").ifBlank { "Unknown" }
-                val artist = cursor.getString(artistCol) ?: "Unknown Artist"
+                val rawTitle = (cursor.getString(titleCol) ?: "Unknown").replace(VIDEO_ID_SUFFIX, "").ifBlank { "Unknown" }
+                val rawArtist = cursor.getString(artistCol) ?: "Unknown Artist"
                 // No album tag → Android fills in the folder name ("Olive", "Download"…), which turned every
                 // downloaded story into a book called "Olive". Use the title, so each one is its own book.
                 val rawAlbum = cursor.getString(albumCol)
                 val albumFixed = rawAlbum.isNullOrBlank() || rawAlbum == "<unknown>" ||
                     (rawAlbum == folder && rawAlbum.lowercase() in GENERIC_FOLDERS)
-                val album = if (albumFixed) title else rawAlbum!!
-                val mediaType = if (looksLikeAudiobook(path, duration, flaggedSpoken, "$title $artist $album"))
+                val mediaType = if (looksLikeAudiobook(path, duration, flaggedSpoken, "$rawTitle $rawArtist ${if (albumFixed) rawTitle else rawAlbum}"))
                     SongEntity.MEDIA_AUDIOBOOK else SongEntity.MEDIA_MUSIC
+                // YouTube-style names → clean ones: "Nishi Daak | Part 2 | Sunil Gangopadhyay | Bengali Audiobook"
+                // = "Nishi Daak · Part 2" in the book "Nishi Daak" by Sunil Gangopadhyay
+                val parts = com.waleve.player.domain.model.TitleCleaner.parse(rawTitle, rawArtist)
+                val title = parts.display
+                val album = if (albumFixed) parts.title
+                    else com.waleve.player.domain.model.TitleCleaner.display(rawAlbum, rawArtist)
+                val artist = if (mediaType == SongEntity.MEDIA_AUDIOBOOK && parts.author != null) parts.author
+                    else com.waleve.player.domain.model.TitleCleaner.cleanArtist(rawArtist)
+                val renamed = albumFixed || title != rawTitle || album != rawAlbum || artist != rawArtist
 
                 songs.add(Scanned(
                     SongEntity(
@@ -232,7 +240,7 @@ class LocalMusicRepositoryImpl @Inject constructor(
                         license = null,
                         mediaType = mediaType,
                     ),
-                    albumFixed = albumFixed,
+                    renamed = renamed,
                 ))
             }
         }

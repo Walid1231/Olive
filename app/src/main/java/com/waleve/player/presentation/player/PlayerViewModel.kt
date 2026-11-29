@@ -83,6 +83,8 @@ class PlayerViewModel @Inject constructor(
     fun next() = playbackController.next()
     fun previous() = playbackController.previous()
     fun seekTo(position: Long) = playbackController.seekTo(position)
+    /** ⏪ / ⏩ inside the current chapter. */
+    fun skipBy(deltaMs: Long) = playbackController.skipBy(deltaMs)
     fun toggleShuffle() = playbackController.toggleShuffle()
     fun cycleRepeatMode() = playbackController.cycleRepeatMode()
     fun setPlaybackSpeed(speed: Float) = playbackController.setPlaybackSpeed(speed)
