@@ -10,4 +10,6 @@
     <string name="widget_next">Next</string>
     <string name="widget_share">Share song</string>
     <string name="widget_fav">Favourite</string>
+    <string name="playback_channel_name">Music controls</string>
+    <string name="playback_channel_description">Play, pause and skip from the lock screen and notifications</string>
 </resources>

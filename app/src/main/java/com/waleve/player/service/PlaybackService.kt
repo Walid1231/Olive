@@ -26,6 +26,9 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Player on the lock screen: own channel (shown on the lock screen) + audiobook skip buttons
+        PlaybackNotifications.ensureChannel(this)
+        setMediaNotificationProvider(OliveNotificationProvider(this))
 
         // Online songs: links fetched on demand, refreshed silently, cached (see StreamEngine)
         val deps = dagger.hilt.android.EntryPointAccessors.fromApplication(applicationContext, Deps::class.java)
@@ -72,7 +75,59 @@ class PlaybackService : MediaSessionService() {
 
         mediaSession = MediaSession.Builder(this, player)
             .setSessionActivity(pendingIntent)
+            .setCallback(SessionCallback())
             .build()
+
+        // Audiobooks get ⏪15 / ⏩30 on the lock screen and notification; songs keep previous / next
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = updateButtons()
+            override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = updateButtons()
+        })
+    }
+
+    private var bookButtons: Boolean? = null
+
+    @OptIn(UnstableApi::class)
+    private fun updateButtons() {
+        val session = mediaSession ?: return
+        val book = PlaybackNotifications.isAudiobook(session.player.currentMediaItem?.mediaMetadata)
+        if (book == bookButtons) return
+        bookButtons = book
+        session.setMediaButtonPreferences(PlaybackNotifications.buttons(book))
+    }
+
+    @OptIn(UnstableApi::class)
+    private inner class SessionCallback : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
+            MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                        .add(PlaybackNotifications.BACK)
+                        .add(PlaybackNotifications.FORWARD)
+                        .build()
+                )
+                .setMediaButtonPreferences(
+                    PlaybackNotifications.buttons(PlaybackNotifications.isAudiobook(session.player.currentMediaItem?.mediaMetadata))
+                )
+                .build()
+
+        override fun onCustomCommand(
+            session: MediaSession,
+            controller: MediaSession.ControllerInfo,
+            customCommand: androidx.media3.session.SessionCommand,
+            args: android.os.Bundle,
+        ): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> {
+            when (customCommand.customAction) {
+                PlaybackNotifications.ACTION_BACK -> PlaybackNotifications.skip(session.player, -PlaybackNotifications.BACK_MS)
+                PlaybackNotifications.ACTION_FORWARD -> PlaybackNotifications.skip(session.player, PlaybackNotifications.FORWARD_MS)
+                else -> return com.google.common.util.concurrent.Futures.immediateFuture(
+                    androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_ERROR_NOT_SUPPORTED)
+                )
+            }
+            return com.google.common.util.concurrent.Futures.immediateFuture(
+                androidx.media3.session.SessionResult(androidx.media3.session.SessionResult.RESULT_SUCCESS)
+            )
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {

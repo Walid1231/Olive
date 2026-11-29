@@ -327,6 +327,9 @@ class PlaybackController @Inject constructor(
     fun remotePlay() { mediaController?.play() }
     fun remotePause() { mediaController?.pause() }
     fun remoteSeek(position: Long) { mediaController?.seekTo(position) }
+    /** ⏪ / ⏩ inside the current song or chapter (audiobooks). */
+    fun skipBy(deltaMs: Long) { mediaController?.let { PlaybackNotifications.skip(it, deltaMs) } }
+
     fun remoteNext() { mediaController?.seekToNextMediaItem() }
     fun remotePrevious() { mediaController?.seekToPreviousMediaItem() }
 
@@ -342,9 +345,11 @@ class PlaybackController @Inject constructor(
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)
-                .setArtist(artist)
+                // The lock screen shows title + artist: for a book chapter, also say which book
+                .setArtist(if (isAudiobook && album.isNotBlank() && !album.equals(title, ignoreCase = true)) "$album · $artist" else artist)
                 .setAlbumTitle(album)
                 .setArtworkUri(albumArtUri?.let { Uri.parse(it) })
+                .setMediaType(if (isAudiobook) MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER else MediaMetadata.MEDIA_TYPE_MUSIC)
                 .build()
         )
         .build()

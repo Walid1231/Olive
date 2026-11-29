@@ -146,6 +146,39 @@ fun LibrarySettingsSheet(onDismiss: () -> Unit, vm: LibrarySettingsViewModel = h
                     com.waleve.player.presentation.components.GlassChip("Dark", appearance == 2, { themeVm.setMode(2) }, icon = Icons.Rounded.DarkMode)
                 }
             }
+            // ── Player on the lock screen ──
+            val lockCtx = androidx.compose.ui.platform.LocalContext.current
+            var lockProblem by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf(com.waleve.player.service.PlaybackNotifications.problem(lockCtx))
+            }
+            // Re-check when coming back from the phone's settings
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                lockProblem = com.waleve.player.service.PlaybackNotifications.problem(lockCtx)
+                onPauseOrDispose { }
+            }
+            Row(
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp), alpha = 0.9f).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Player on lock screen", color = GlassInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        when (lockProblem) {
+                            null -> "Pause and skip from the lock screen. Not showing? Turn on lock screen notifications for Olive."
+                            com.waleve.player.service.PlaybackNotifications.Problem.NOTIFICATIONS_OFF -> "Olive's notifications are off, so the player can't show on the lock screen"
+                            com.waleve.player.service.PlaybackNotifications.Problem.CHANNEL_OFF -> "\"Music controls\" notifications are turned off"
+                            com.waleve.player.service.PlaybackNotifications.Problem.HIDDEN_ON_LOCK_SCREEN -> "\"Music controls\" are hidden on the lock screen"
+                        },
+                        color = if (lockProblem == null) GlassSub else Color(0xFFE5484D), fontSize = 12.sp,
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                GlassButton(
+                    if (lockProblem == null) "Settings" else "Turn on",
+                    { runCatching { lockCtx.startActivity(com.waleve.player.service.PlaybackNotifications.settingsIntent(lockCtx, lockProblem)) } },
+                    height = 40.dp,
+                )
+            }
             SettingRow("Hide voice notes & recordings", "WhatsApp voice notes, call recordings, ringtones and clips under 20 s", hideJunk, vm::setHideJunk)
             SettingRow("Find missing covers online", "Songs and audiobooks without artwork get a matching cover", autoCovers, vm::setAutoCovers)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
