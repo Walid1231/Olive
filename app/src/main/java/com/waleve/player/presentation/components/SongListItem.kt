@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -186,6 +188,27 @@ fun SongListItem(
                 onDismissRequest = { menuExpanded = false },
                 modifier = Modifier.background(gc.surfaceCard),
             ) {
+                val queueCtx = androidx.compose.ui.platform.LocalContext.current
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, null, tint = gc.textPrimary, modifier = Modifier.size(18.dp))
+                    },
+                    text = { Text("Play next", color = gc.textPrimary) },
+                    onClick = {
+                        menuExpanded = false
+                        com.waleve.player.presentation.player.QueueActions.playNext(queueCtx, song)
+                    }
+                )
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = gc.textPrimary, modifier = Modifier.size(18.dp))
+                    },
+                    text = { Text("Add to queue", color = gc.textPrimary) },
+                    onClick = {
+                        menuExpanded = false
+                        com.waleve.player.presentation.player.QueueActions.addToQueue(queueCtx, song)
+                    }
+                )
                 DropdownMenuItem(
                     text = { Text("Add to playlist", color = gc.textPrimary) },
                     onClick = {

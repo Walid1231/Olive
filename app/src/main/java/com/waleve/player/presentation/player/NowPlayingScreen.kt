@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.HeadsetMic
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -151,6 +152,7 @@ fun NowPlayingScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showTimerMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
+    var showQueue by remember { mutableStateOf(false) }
 
     val shareVm: SharePlaylistViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val playerViewModel: PlayerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
@@ -260,6 +262,15 @@ fun NowPlayingScreen(
                         color = NpInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                // Up next / chapters
+                IconButton(onClick = { showQueue = true }, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.QueueMusic,
+                        contentDescription = if (isBook) "Chapters" else "Up next",
+                        tint = NpInk,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
                 // ··· overflow menu
@@ -763,6 +774,8 @@ fun NowPlayingScreen(
     }
 
     // ── Bottom Sheets ─────────────────────────────────────────────────────────
+
+    if (showQueue) QueueSheet(playerState, playerViewModel.playbackController, onDismiss = { showQueue = false })
 
     if (showPlaylistSheet && playlistViewModel != null && playerState.currentSong != null) {
         val playlists by playlistViewModel.playlists.collectAsStateWithLifecycle()

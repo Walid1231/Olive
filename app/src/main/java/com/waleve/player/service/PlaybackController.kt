@@ -404,6 +404,54 @@ class PlaybackController @Inject constructor(
         }
     }
 
+    // ── Up next: change the queue while it plays ──
+
+    /** Jump to a song in the queue (audiobook chapters resume where you stopped). */
+    fun playAt(index: Int) {
+        val c = mediaController ?: return
+        if (index !in currentQueue.indices) return
+        if (index == c.currentMediaItemIndex) { c.play(); return }
+        saveBookmark(force = true)
+        c.seekTo(index, savedPosition(currentQueue[index]))
+        c.play()
+        prefetchAfter(index)
+        updateState()
+    }
+
+    fun moveInQueue(from: Int, to: Int) {
+        val c = mediaController ?: return
+        if (from == to || from !in currentQueue.indices || to !in currentQueue.indices) return
+        c.moveMediaItem(from, to)
+        currentQueue = currentQueue.toMutableList().apply { add(to, removeAt(from)) }
+        updateState()
+    }
+
+    fun removeFromQueue(index: Int) {
+        val c = mediaController ?: return
+        if (index !in currentQueue.indices || index == c.currentMediaItemIndex) return
+        c.removeMediaItem(index)
+        currentQueue = currentQueue.toMutableList().apply { removeAt(index) }
+        updateState()
+    }
+
+    /** Right after the current song (or start playing it when nothing is queued). */
+    fun playNext(song: Song) = insert(song, next = true)
+
+    /** At the end of the queue. */
+    fun addToQueue(song: Song) = insert(song, next = false)
+
+    private fun insert(song: Song, next: Boolean) {
+        val c = mediaController ?: return
+        if (currentQueue.isEmpty() || c.mediaItemCount == 0) { setQueue(listOf(song)); return }
+        val at = if (next) (c.currentMediaItemIndex + 1).coerceIn(0, currentQueue.size) else currentQueue.size
+        songMap[song.id.toString()] = song
+        c.addMediaItem(at, song.toMediaItem())
+        currentQueue = currentQueue.toMutableList().apply { add(at, song) }
+        if (at == c.currentMediaItemIndex + 1) prefetchAfter(c.currentMediaItemIndex)
+        _messages.tryEmit(if (next) "Plays next: ${song.title}" else "Added to queue: ${song.title}")
+        updateState()
+    }
+
     /** Links for the songs after [index] in the queue (fast methods only, in the background). */
     private fun prefetchAfter(index: Int) {
         val ids = currentQueue.drop(index + 1).take(3).mapNotNull { s ->
