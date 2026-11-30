@@ -239,7 +239,7 @@ fun BookPage(
                 )
             }
             Box(
-                Modifier.size(40.dp).clip(CircleShape).background(com.waleve.player.presentation.theme.GlassGradient)
+                Modifier.size(40.dp).clip(CircleShape).background(com.waleve.player.presentation.components.GlassGradient)
                     .springClick { if (current != null) pvm.playPause() else if (finished) play(0, fromStart = true) else play(resumeAt) },
                 contentAlignment = Alignment.Center,
             ) {
