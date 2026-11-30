@@ -1,5 +1,16 @@
 package com.waleve.player.presentation.player
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.VolumeDown
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
@@ -161,10 +172,16 @@ fun NowPlayingScreen(
     var showTimerMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var showTogether by remember { mutableStateOf(false) }
 
     val shareVm: SharePlaylistViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val playerViewModel: PlayerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val sleepVm: SleepTimerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val togetherVm: com.waleve.player.presentation.together.TogetherViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val lyrics by playerViewModel.lyrics.collectAsStateWithLifecycle()
+    val sleepEot by sleepVm.endOfTrack.collectAsState()
+    val tHost by togetherVm.hosting.collectAsState()
+    val tGuest by togetherVm.guest.collectAsState()
 
     val isBook = song?.isAudiobook == true
     val displayTitle  = cleanTrackTitle(song?.title?.let { com.waleve.player.domain.model.TitleCleaner.display(it, song.artist) })
@@ -179,135 +196,229 @@ fun NowPlayingScreen(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
     ) { playerViewModel.refreshHeadset() }
 
-    // ── Animated colours ─────────────────────────────────────────────────────
-    val bgTop by animateColorAsState(
-        targetValue = if (isNightMode) GhibliNightSky else GhibliForestDeep,
-        animationSpec = tween(1400), label = "bgTop",
-    )
-    val bgBottom by animateColorAsState(
-        targetValue = if (isNightMode) GhibliNightDeep else Color(0xFF0D2B1D),
-        animationSpec = tween(1400), label = "bgBottom",
-    )
-    val accentColor by animateColorAsState(
-        targetValue = GlassAccent,
-        animationSpec = tween(1000), label = "accent",
-    )
-    // Every song gets its own mood: the cover's main colour washes the screen (like Spotify)
+    // ── Colours: the whole screen comes from the cover ─────────────────────────
     val coverColor = com.waleve.player.presentation.components.rememberCoverColor(song?.albumArtUri, GlassAccent)
     val tint by animateColorAsState(coverColor, tween(900), label = "coverTint")
+    val deepTop = remember(tint) { tint.deep(0.34f) }
+    val deepBottom = remember(tint) { tint.shiftHue(-28f, 0f).deep(0.13f) }
+    val accent = remember(tint) { tint.bright() }          // artist name, active buttons
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val appIconPainter = androidx.compose.ui.res.painterResource(R.mipmap.ic_launcher_foreground)
+
+    // White status bar icons on this dark, full-screen page
+    LightSystemBars(isNightMode)
+
+    // ── Pull down (handle or cover) to close ───────────────────────────────────
+    val back by androidx.compose.runtime.rememberUpdatedState(onBack)
+    var closing by remember { mutableStateOf(false) }
+    val dismiss = remember { androidx.compose.animation.core.Animatable(0f) }
+    val dismissAt = with(androidx.compose.ui.platform.LocalDensity.current) { 130.dp.toPx() }
+    val pullToClose = Modifier.pointerInput(Unit) {
+        detectVerticalDragGestures(
+            onDragEnd = {
+                scope.launch {
+                    if (dismiss.value > dismissAt && !closing) { closing = true; back() }
+                    else dismiss.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 380f))
+                }
+            },
+            onDragCancel = { scope.launch { dismiss.animateTo(0f) } },
+        ) { change, dy ->
+            change.consume()
+            scope.launch { dismiss.snapTo((dismiss.value + dy).coerceAtLeast(0f)) }
+        }
+    }
+
+    // Swipe the cover sideways: left = next song, right = previous
+    val artDrag = remember { androidx.compose.animation.core.Animatable(0f) }
+    // While playing the cover drifts slowly (like animated artwork); paused → it settles
+    val drift = androidx.compose.animation.core.rememberInfiniteTransition(label = "drift")
+    val kb = drift.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            tween(18_000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "kb",
+    )
+    val playingness = animateFloatAsState(if (playerState.isPlaying) 1f else 0f, tween(1400), label = "playing")
+    val artAlpha = animateFloatAsState(if (showLyrics) 0f else 1f, tween(450), label = "artAlpha")
+    val lyricDim = animateFloatAsState(if (showLyrics) 1f else 0f, tween(450), label = "lyricDim")
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Transparent),
+            .graphicsLayer {
+                // follows the finger with some resistance, shrinks a little, corners round off
+                translationY = dismiss.value * 0.45f
+                val f = (dismiss.value / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                scaleX = 1f - f * 0.12f; scaleY = 1f - f * 0.12f
+                shape = RoundedCornerShape(32.dp)
+                clip = dismiss.value > 0f
+            }
+            .background(Brush.verticalGradient(listOf(deepTop, deepBottom))),
     ) {
-        // Soft, blurred copy of the cover behind everything (Android 12+ can blur)
+        // 1 · Blurred copy of the cover fills the screen (Android 12+ can blur)
         if (android.os.Build.VERSION.SDK_INT >= 31 && !song?.albumArtUri.isNullOrEmpty()) {
             androidx.compose.animation.Crossfade(
                 targetState = song?.albumArtUri,
-                animationSpec = androidx.compose.animation.core.tween(700),
+                animationSpec = tween(700),
                 label = "bgCover",
             ) { art: String? ->
                 AsyncImage(
                     model = art, contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
-                        .graphicsLayer { alpha = 0.30f }
-                        .blur(70.dp),
+                        .graphicsLayer { alpha = 0.55f; scaleX = 1.25f; scaleY = 1.25f }
+                        .blur(90.dp),
                 )
             }
         }
-        // The cover's colours drift slowly behind everything (a living background)
-        LivingBackdrop(tint)
+        // 2 · The cover's colours drift slowly behind everything (living background)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f }) { LivingBackdrop(tint) }
+
+        // 3 · The cover itself: edge to edge at the top, melting into the background
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                // Flies in from the mini player's cover
+                .sharedCover()
+                .graphicsLayer {
+                    val p = playingness.value
+                    val k = kb.value
+                    val s = 1f + 0.07f * k * p
+                    scaleX = s; scaleY = s
+                    translationX = artDrag.value + (k - 0.5f) * 16.dp.toPx() * p
+                    rotationZ = artDrag.value / size.width * 4f
+                    alpha = artAlpha.value * (1f - (kotlin.math.abs(artDrag.value) / size.width).coerceIn(0f, 0.6f))
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+                    // soft bottom edge: the picture fades out instead of ending in a line
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+        ) {
+            if (!song?.albumArtUri.isNullOrEmpty()) {
+                androidx.compose.animation.Crossfade(targetState = song?.albumArtUri, animationSpec = tween(500), label = "art") { art: String? ->
+                    AsyncImage(
+                        model = art,
+                        contentDescription = "Album Art",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                        error = appIconPainter,
+                        fallback = appIconPainter,
+                    )
+                }
+            } else {
+                // No cover: a glow in the song's colour with a music note
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.radialGradient(listOf(tint.copy(alpha = 0.55f), Color.Transparent))
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(120.dp))
+                }
+            }
+        }
+
+        // 4 · Scrims: status bar stays readable on top, the controls sit on a calm dark base
+        Box(
+            Modifier.fillMaxWidth().height(150.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent)))
+        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.36f to Color.Transparent,
+                    0.62f to deepBottom.copy(alpha = 0.55f),
+                    1f to deepBottom.copy(alpha = 0.94f),
+                )
+            )
+        )
+        // Lyrics: everything behind dims a little more
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = lyricDim.value }.background(Color.Black.copy(alpha = 0.32f)))
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp),
+                .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
-            // ── Top Bar ──────────────────────────────────────────────────────
-            Row(
-                modifier = Modifier
+            // ── Handle + where it's playing from (tap or pull down to close) ──
+            val labelShadow = androidx.compose.ui.text.TextStyle(
+                shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.45f), blurRadius = 10f),
+            )
+            Column(
+                Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .then(pullToClose)
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) { if (!closing) { closing = true; back() } }
+                    .padding(top = 8.dp, bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        Icons.Filled.KeyboardArrowDown,
-                        contentDescription = "Back",
-                        tint = NpInk,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "PLAYING FROM",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = NpInk.copy(alpha = 0.50f),
-                        letterSpacing = 1.5.sp,
-                        fontSize = 9.sp,
-                    )
-                    Text(
-                        text = contextLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = NpInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // Up next / chapters
-                IconButton(onClick = { showQueue = true }, modifier = Modifier.size(40.dp)) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.QueueMusic,
-                        contentDescription = if (isBook) "Chapters" else "Up next",
-                        tint = NpInk,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                // ··· overflow menu
-                Box {
-                    IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(40.dp)) {
-                        Icon(
-                            Icons.Filled.MoreVert,
-                            contentDescription = "More options",
-                            tint = NpInk,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showOverflowMenu,
-                        onDismissRequest = { showOverflowMenu = false },
-                        modifier = Modifier.background(gc.surfaceCard),
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Add to Playlist", color = gc.textPrimary) },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = gc.accent) },
-                            onClick = { showPlaylistSheet = true; showOverflowMenu = false },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(if (showLyrics) "Hide Lyrics" else "Show Lyrics", color = gc.textPrimary) },
-                            leadingIcon = {
-                                Icon(
-                                    if (showLyrics) Icons.AutoMirrored.Filled.List else Icons.AutoMirrored.Filled.Notes,
-                                    null, tint = gc.accent,
-                                )
-                            },
-                            onClick = { showLyrics = !showLyrics; showOverflowMenu = false },
-                        )
-                    }
-                }
+                Box(Modifier.size(width = 40.dp, height = 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)))
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "PLAYING FROM", style = labelShadow, color = Color.White.copy(alpha = 0.62f),
+                    fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    contextLabel, style = labelShadow, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 48.dp),
+                )
             }
 
-            // ── Lyrics or Album Art ───────────────────────────────────────────
+            val moreButton: @Composable () -> Unit = {
+                MoreMenu(
+                    expanded = showOverflowMenu,
+                    onExpand = { showOverflowMenu = it },
+                    showLyrics = showLyrics,
+                    onPlaylist = { showPlaylistSheet = true },
+                    onShare = { songToShare = song },
+                    onLyrics = { showLyrics = !showLyrics },
+                )
+            }
+            val favButton: @Composable () -> Unit = {
+                NpChip(
+                    if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favourite",
+                    tint = if (isFavorite) accent else Color.White, onClick = onToggleFavorite,
+                )
+            }
+
             if (showLyrics) {
+                // ── Lyrics: small cover + names on top, the words fill the middle ──
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        model = song?.albumArtUri, contentDescription = null, contentScale = ContentScale.Crop,
+                        error = appIconPainter, fallback = appIconPainter,
+                        modifier = Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.10f)),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            displayTitle, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
+                        )
+                        Text(displayArtist, color = accent, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    favButton()
+                    Spacer(Modifier.width(8.dp))
+                    moreButton()
+                }
                 LyricsView(
                     lyrics = lyrics,
                     currentPosition = playerState.currentPosition,
@@ -315,29 +426,23 @@ fun NowPlayingScreen(
                     durationMs = playerState.duration,
                     speed = playerState.playbackSpeed,
                     onSeek = onSeek,
-                    accentColor = accentColor,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    accentColor = accent,
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
                 )
+                Spacer(Modifier.height(8.dp))
             } else {
-                // Large square album art — signature Spotify look
-                val appIconPainter = androidx.compose.ui.res.painterResource(R.mipmap.ic_launcher_foreground)
-                // The cover takes whatever height is left, so the controls below always fit
-                // Paused → the cover sinks back a little; playing → it comes forward (Apple Music feel)
-                val artScale by androidx.compose.animation.core.animateFloatAsState(
-                    if (playerState.isPlaying || playerState.isLoading) 1f else 0.88f,
-                    androidx.compose.animation.core.spring(dampingRatio = 0.62f, stiffness = 260f), label = "artScale",
-                )
-                // Swipe the cover: left = next song, right = previous
-                val artDrag = remember { androidx.compose.animation.core.Animatable(0f) }
-                val artScope = androidx.compose.runtime.rememberCoroutineScope()
+                // The cover shows through here: swipe sideways for next / previous, pull down to close
                 Box(
-                    Modifier.weight(1f).fillMaxWidth()
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .then(pullToClose)
                         .pointerInput(song?.id) {
                             val limit = size.width * 0.22f
                             detectHorizontalDragGestures(
                                 onDragEnd = {
                                     val x = artDrag.value
-                                    artScope.launch {
+                                    scope.launch {
                                         if (kotlin.math.abs(x) > limit) {
                                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                             artDrag.animateTo(if (x < 0) -size.width.toFloat() else size.width.toFloat(), tween(160))
@@ -347,147 +452,84 @@ fun NowPlayingScreen(
                                         artDrag.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = 300f))
                                     }
                                 },
-                                onDragCancel = { artScope.launch { artDrag.animateTo(0f) } },
+                                onDragCancel = { scope.launch { artDrag.animateTo(0f) } },
                             ) { change, amount ->
                                 change.consume()
-                                artScope.launch { artDrag.snapTo(artDrag.value + amount) }
+                                scope.launch { artDrag.snapTo(artDrag.value + amount) }
                             }
                         },
-                    contentAlignment = Alignment.Center,
+                )
+
+                // ── Title + artist (left) · favourite + more (right) ──
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                Box(
-                    modifier = Modifier
-                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        // Flies in from the mini player's cover
-                        .sharedCover()
-                        .graphicsLayer {
-                            scaleX = artScale; scaleY = artScale
-                            translationX = artDrag.value
-                            rotationZ = artDrag.value / size.width * 6f
-                            alpha = 1f - (kotlin.math.abs(artDrag.value) / size.width).coerceIn(0f, 0.6f)
-                        }
-                        // Glow underneath in the cover's own colour
-                        .shadow(34.dp, RoundedCornerShape(30.dp), ambientColor = tint, spotColor = tint)
-                        .glass(RoundedCornerShape(30.dp), alpha = 0.45f, elevation = 18.dp)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFFB38A), Color(0xFFE0607E)))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (!song?.albumArtUri.isNullOrEmpty()) {
-                        AsyncImage(
-                            model = song?.albumArtUri,
-                            contentDescription = "Album Art",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                            error = appIconPainter,
-                            fallback = appIconPainter,
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = displayTitle,
+                            fontSize = 22.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp),
                         )
-                    } else {
-                        // Placeholder with a music note
-                        Box(
-                            modifier = Modifier.fillMaxSize().background(
-                                Brush.radialGradient(
-                                    listOf(accentColor.copy(alpha = 0.25f), gc.surfaceCard)
-                                )
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.MusicNote,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.9f),
-                                modifier = Modifier.size(110.dp),
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = displayArtist,
+                            fontSize = 17.sp,
+                            color = accent,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (isBook) {
+                            // Audiobook: which chapter, and how long the rest of the book takes at this speed
+                            val q = playerState.queue
+                            val idx = playerState.currentIndex
+                            val leftMs = remember(q, idx, playerState.duration, playerState.currentPosition / 10_000, playerState.playbackSpeed) {
+                                val rest = q.drop(idx + 1).sumOf { it.duration }
+                                ((playerState.duration - playerState.currentPosition).coerceAtLeast(0L) + rest) /
+                                    playerState.playbackSpeed.coerceAtLeast(0.25f).toDouble()
+                            }.toLong()
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                buildString {
+                                    if (q.size > 1 && idx >= 0) append("Chapter ${idx + 1} of ${q.size}  ·  ")
+                                    append("${formatBookLeft(leftMs)} left")
+                                },
+                                color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    favButton()
+                    Spacer(modifier = Modifier.width(10.dp))
+                    moreButton()
                 }
-                }
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
             }
 
-            // ── Song Info + Heart ─────────────────────────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = displayTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 22.sp,
-                        color = NpInk,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.basicMarquee(
-                            iterations = Int.MAX_VALUE,
-                            velocity = 40.dp,
-                        ),
-                    )
-                    Spacer(modifier = Modifier.height(3.dp))
-                    Text(
-                        text = displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontSize = 14.sp,
-                        color = NpInk.copy(alpha = 0.65f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (isBook) {
-                        // Audiobook: which chapter, and how long the rest of the book takes at this speed
-                        val q = playerState.queue
-                        val idx = playerState.currentIndex
-                        val leftMs = remember(q, idx, playerState.duration, playerState.currentPosition / 10_000, playerState.playbackSpeed) {
-                            val rest = q.drop(idx + 1).sumOf { it.duration }
-                            ((playerState.duration - playerState.currentPosition).coerceAtLeast(0L) + rest) /
-                                playerState.playbackSpeed.coerceAtLeast(0.25f).toDouble()
-                        }.toLong()
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            buildString {
-                                if (q.size > 1 && idx >= 0) append("Chapter ${idx + 1} of ${q.size}  ·  ")
-                                append("${formatBookLeft(leftMs)} left")
-                            },
-                            color = accentColor, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = "Favourite",
-                        tint = if (isFavorite) accentColor else NpInk.copy(alpha = 0.6f),
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ── Seek Bar ─────────────────────────────────────────────────────
+            // ── Seek bar: thin, grows under your finger with the time above it ──
             var isSeeking by remember { mutableStateOf(false) }
             var seekPosition by remember { mutableFloatStateOf(0f) }
             val displayPosition = if (isSeeking) seekPosition else playerState.currentPosition.toFloat()
             val duration = playerState.duration.toFloat().coerceAtLeast(1f)
             val fraction = (displayPosition / duration).coerceIn(0f, 1f)
-            // Touching the bar makes it thicker, grows the thumb and shows the time above your finger
             val barH by androidx.compose.animation.core.animateDpAsState(
                 if (isSeeking) 8.dp else 4.dp, androidx.compose.animation.core.spring(stiffness = 700f), label = "barH",
             )
             val thumb by androidx.compose.animation.core.animateDpAsState(
-                if (isSeeking) 22.dp else 14.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f), label = "thumb",
+                if (isSeeking) 20.dp else 0.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f), label = "thumb",
             )
             var barW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             var bubbleW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
             Box(
                 modifier = Modifier
+                    .padding(horizontal = 24.dp)
                     .fillMaxWidth()
                     .height(22.dp)
                     .onSizeChanged { barW = it.width }
@@ -517,37 +559,21 @@ fun NowPlayingScreen(
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                // Track background
+                Box(Modifier.fillMaxWidth().height(barH).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(barH)
-                        .clip(CircleShape)
-                        .background(NpInk.copy(alpha = 0.10f))
+                    Modifier.fillMaxWidth(fraction.coerceAtLeast(0.003f)).height(barH).clip(CircleShape)
+                        .background(Color.White.copy(alpha = if (isSeeking) 1f else 0.9f))
                 )
-                // Progress fill
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction.coerceAtLeast(0.003f))
-                        .height(barH)
-                        .clip(CircleShape)
-                        .background(Brush.horizontalGradient(listOf(tint, GlassAccent)))
-                )
-                // Thumb
-                if (fraction > 0.005f || isSeeking) {
+                if (isSeeking || thumb > 0.5.dp) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth(fraction.coerceAtLeast(0.001f))
-                            .wrapContentWidth(Alignment.End),
+                        modifier = Modifier.fillMaxWidth(fraction.coerceAtLeast(0.001f)).wrapContentWidth(Alignment.End),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
-                            modifier = Modifier
-                                .size(thumb)
-                                .shadow(if (isSeeking) 8.dp else 0.dp, CircleShape, ambientColor = tint, spotColor = tint)
+                            Modifier.size(thumb)
+                                .shadow(8.dp, CircleShape, ambientColor = tint, spotColor = tint)
                                 .clip(CircleShape)
-                                .background(Color.White)
-                                .border(3.dp, tint, CircleShape),
+                                .background(Color.White),
                         )
                     }
                 }
@@ -563,250 +589,173 @@ fun NowPlayingScreen(
                 ) {
                     Text(
                         formatDuration(seekPosition.toLong()),
-                        color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                        color = deepTop, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
                         modifier = Modifier
                             .onSizeChanged { bubbleW = it.width }
-                            .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = tint, spotColor = tint)
+                            .shadow(10.dp, RoundedCornerShape(12.dp))
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Brush.horizontalGradient(listOf(tint, GlassAccent)))
+                            .background(Color.White)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                     )
                 }
             }
 
-            // Timestamps: elapsed left, negative remaining right (Spotify style)
+            // Elapsed left, remaining right
+            val timeStyle = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    formatDuration(displayPosition.toLong()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NpInk.copy(alpha = 0.50f),
-                )
+                Text(formatDuration(displayPosition.toLong()), style = timeStyle, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
                 val remaining = (playerState.duration - displayPosition.toLong()).coerceAtLeast(0L)
-                Text(
-                    "-${formatDuration(remaining)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = NpInk.copy(alpha = 0.50f),
-                )
+                Text("-${formatDuration(remaining)}", style = timeStyle, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.55f))
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(if (showLyrics) 6.dp else 12.dp))
 
-            // ── Transport Controls ────────────────────────────────────────────
+            // ── Transport: big, plain white controls ──
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (isBook) {
                     // Audiobook: chapter skip on the sides, ⏪15 / ⏩30 next to play
-                    IconButton(onClick = onPrevious, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Filled.SkipPrevious, "Previous chapter", tint = NpInk.copy(alpha = 0.55f), modifier = Modifier.size(26.dp))
+                    NpButton("Previous chapter", 48.dp, onPrevious) {
+                        Icon(Icons.Filled.SkipPrevious, "Previous chapter", tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(28.dp))
                     }
-                    IconButton(onClick = { playerViewModel.skipBy(-15_000) }, modifier = Modifier.size(56.dp)) {
+                    NpButton("Back 15 seconds", 64.dp, { playerViewModel.skipBy(-15_000) }) {
                         Icon(
                             androidx.compose.ui.res.painterResource(androidx.media3.session.R.drawable.media3_icon_skip_back_15),
-                            "Back 15 seconds", tint = NpInk, modifier = Modifier.size(36.dp),
+                            "Back 15 seconds", tint = Color.White, modifier = Modifier.size(40.dp),
                         )
                     }
                 } else {
-                // Shuffle
-                IconButton(onClick = onToggleShuffle, modifier = Modifier.size(44.dp)) {
-                    Icon(
-                        Icons.Filled.Shuffle, "Shuffle",
-                        tint = if (playerState.shuffleEnabled) accentColor else NpInk.copy(alpha = 0.45f),
-                        modifier = Modifier.size(22.dp),
-                    )
+                    NpButton("Shuffle", 48.dp, onToggleShuffle) {
+                        Icon(
+                            Icons.Filled.Shuffle, "Shuffle",
+                            tint = if (playerState.shuffleEnabled) accent else Color.White.copy(alpha = 0.55f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    NpButton("Previous", 64.dp, onPrevious) {
+                        Icon(Icons.Filled.FastRewind, "Previous", tint = Color.White, modifier = Modifier.size(46.dp))
+                    }
                 }
-                // Previous
-                IconButton(onClick = onPrevious, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Filled.SkipPrevious, "Previous", tint = NpInk, modifier = Modifier.size(36.dp))
-                }
-                }
-                // Play / Pause — large white circle
-                Box(
-                    modifier = Modifier.springClick(onClick = onPlayPause)
-                        .size(72.dp)
-                        .shadow(14.dp, CircleShape, ambientColor = GlassAccent, spotColor = GlassAccent)
-                        .clip(CircleShape)
-                        .background(GlassGradient)
-                        ,
-                    contentAlignment = Alignment.Center,
-                ) {
+                // Play / pause: big, no circle, morphs between the two shapes
+                NpButton(if (playerState.isPlaying) "Pause" else "Play", 84.dp, onPlayPause) {
                     com.waleve.player.presentation.components.PlayPauseIcon(
                         playing = playerState.isPlaying,
                         color = Color.White,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(52.dp),
                     )
                 }
                 if (isBook) {
-                    IconButton(onClick = { playerViewModel.skipBy(30_000) }, modifier = Modifier.size(56.dp)) {
+                    NpButton("Forward 30 seconds", 64.dp, { playerViewModel.skipBy(30_000) }) {
                         Icon(
                             androidx.compose.ui.res.painterResource(androidx.media3.session.R.drawable.media3_icon_skip_forward_30),
-                            "Forward 30 seconds", tint = NpInk, modifier = Modifier.size(36.dp),
+                            "Forward 30 seconds", tint = Color.White, modifier = Modifier.size(40.dp),
                         )
                     }
-                    IconButton(onClick = onNext, modifier = Modifier.size(44.dp)) {
-                        Icon(Icons.Filled.SkipNext, "Next chapter", tint = NpInk.copy(alpha = 0.55f), modifier = Modifier.size(26.dp))
+                    NpButton("Next chapter", 48.dp, onNext) {
+                        Icon(Icons.Filled.SkipNext, "Next chapter", tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(28.dp))
                     }
                 } else {
-                // Next
-                IconButton(onClick = onNext, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Filled.SkipNext, "Next", tint = NpInk, modifier = Modifier.size(36.dp))
-                }
-                // Repeat
-                IconButton(onClick = onCycleRepeat, modifier = Modifier.size(44.dp)) {
-                    Icon(
-                        imageVector = when (playerState.repeatMode) {
-                            RepeatMode.ONE -> Icons.Filled.RepeatOne
-                            else -> Icons.Filled.Repeat
-                        },
-                        contentDescription = "Repeat",
-                        tint = when (playerState.repeatMode) {
-                            RepeatMode.OFF -> NpInk.copy(alpha = 0.45f)
-                            else -> accentColor
-                        },
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                    NpButton("Next", 64.dp, onNext) {
+                        Icon(Icons.Filled.FastForward, "Next", tint = Color.White, modifier = Modifier.size(46.dp))
+                    }
+                    NpButton("Repeat", 48.dp, onCycleRepeat) {
+                        Icon(
+                            imageVector = if (playerState.repeatMode == RepeatMode.ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+                            contentDescription = "Repeat",
+                            tint = if (playerState.repeatMode == RepeatMode.OFF) Color.White.copy(alpha = 0.55f) else accent,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // ── Audio output + earbuds battery ─────────────────────────────────
-            OutputBatteryRow(
-                headset = headset,
-                fallback = audioOutput,
-                accent = accentColor,
-                sleepLabel = if (sleepTimerRemaining > 0) "⏾ " + formatSleep(sleepTimerRemaining) else null,
-                onAskPermission = { budsPermission.launch(com.waleve.player.service.HeadsetBatteryMonitor.permissions()) },
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // ── Bottom Action Row: Sleep · Speed · Share · Queue ─────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Sleep Timer
-                val sleepVm: SleepTimerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-                val sleepEot by sleepVm.endOfTrack.collectAsState()
-                val isSleepActive = sleepTimerRemaining > 0 || sleepEot
-                Box {
-                    SpotifyActionButton(
-                        icon = Icons.Filled.Timer,
-                        label = when { sleepEot -> "End of track"; isSleepActive -> formatSleep(sleepTimerRemaining); else -> "Sleep" },
-                        tint = if (isSleepActive) accentColor else NpInk.copy(alpha = 0.55f),
-                        isActive = isSleepActive,
-                        onClick = { showTimerMenu = true },
-                    )
-                    if (showTimerMenu) SleepTimerSheet(onDismiss = { showTimerMenu = false })
-                }
-
-                // Speed
-                val isSpeedActive = playerState.playbackSpeed != 1f
-                Box {
-                    SpotifyActionButton(
-                        icon = Icons.Filled.Speed,
-                        label = if (isSpeedActive) "${playerState.playbackSpeed}×" else "Speed",
-                        tint = if (isSpeedActive) accentColor else NpInk.copy(alpha = 0.55f),
-                        isActive = isSpeedActive,
-                        onClick = { showSpeedMenu = true },
-                    )
-                    DropdownMenu(
-                        expanded = showSpeedMenu,
-                        onDismissRequest = { showSpeedMenu = false },
-                        modifier = Modifier.background(gc.surfaceCard),
-                    ) {
-                        listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
-                            DropdownMenuItem(
-                                text = { Text("${speed}×", color = gc.textPrimary) },
-                                onClick = { onSetSpeed(speed); showSpeedMenu = false },
-                            )
-                        }
-                    }
-                }
-
-                // Listen together
-                val togetherVm: com.waleve.player.presentation.together.TogetherViewModel = androidx.hilt.navigation.compose.hiltViewModel()
-                val tHost by togetherVm.hosting.collectAsState()
-                val tGuest by togetherVm.guest.collectAsState()
-                var showTogether by remember { mutableStateOf(false) }
-                val inSession = tHost != null || tGuest != null
-                SpotifyActionButton(
-                    icon = Icons.Filled.Headphones,
-                    label = "Together",
-                    tint = if (inSession) accentColor else NpInk.copy(alpha = 0.55f),
-                    isActive = inSession,
-                    onClick = { showTogether = true },
-                )
-                if (showTogether) com.waleve.player.presentation.together.ListenTogetherSheet(onDismiss = { showTogether = false }, vm = togetherVm)
-
-                // Share
-                SpotifyActionButton(
-                    icon = Icons.Filled.Share,
-                    label = "Share",
-                    onClick = { songToShare = song },
-                )
-
-                // Add to Playlist / Queue
-                SpotifyActionButton(
-                    icon = Icons.AutoMirrored.Filled.PlaylistPlay,
-                    label = "Playlist",
-                    onClick = { showPlaylistSheet = true },
+            if (!showLyrics) {
+                Spacer(modifier = Modifier.height(10.dp))
+                // ── Volume ──
+                VolumeRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                // ── Where the sound goes + earbuds battery ──
+                OutputLine(
+                    headset = headset,
+                    fallback = audioOutput,
+                    accent = accent,
+                    onAskPermission = { budsPermission.launch(com.waleve.player.service.HeadsetBatteryMonitor.permissions()) },
                 )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // ── Lyrics chip ───────────────────────────────────────────────────
-            Box(
-                modifier = Modifier.springClick { showLyrics = !showLyrics }
-                    .clip(RoundedCornerShape(50.dp))
-                    .background(
-                        if (showLyrics) accentColor.copy(alpha = 0.25f)
-                        else NpInk.copy(alpha = 0.08f)
-                    )
-                    .border(
-                        1.dp,
-                        if (showLyrics) accentColor.copy(alpha = 0.5f) else NpInk.copy(alpha = 0.12f),
-                        RoundedCornerShape(50.dp),
-                    )
-                    
-                    .padding(horizontal = 18.dp, vertical = 8.dp),
+            // ── Lyrics · [sleep · speed · together] · up next ──
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                NpButton(if (showLyrics) "Hide lyrics" else "Lyrics", 46.dp, { showLyrics = !showLyrics }) {
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape)
+                            .background(if (showLyrics) Color.White.copy(alpha = 0.22f) else Color.Transparent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.FormatQuote, "Lyrics", tint = if (showLyrics) Color.White else Color.White.copy(alpha = 0.72f), modifier = Modifier.size(24.dp))
+                    }
+                }
+
                 Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        if (showLyrics) Icons.AutoMirrored.Filled.List else Icons.AutoMirrored.Filled.Notes,
-                        contentDescription = null,
-                        tint = if (showLyrics) accentColor else NpInk.copy(alpha = 0.6f),
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = "Lyrics",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (showLyrics) accentColor else NpInk.copy(alpha = 0.6f),
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    val sleepOn = sleepTimerRemaining > 0 || sleepEot
+                    CapsuleItem(
+                        Icons.Filled.Bedtime, "Sleep timer",
+                        label = when { sleepEot -> "End"; sleepTimerRemaining > 0 -> formatSleep(sleepTimerRemaining); else -> null },
+                        active = sleepOn, accent = accent,
+                    ) { showTimerMenu = true }
+                    val speedOn = playerState.playbackSpeed != 1f
+                    Box {
+                        CapsuleItem(
+                            Icons.Filled.Speed, "Playback speed",
+                            label = if (speedOn) "${playerState.playbackSpeed}×" else null,
+                            active = speedOn, accent = accent,
+                        ) { showSpeedMenu = true }
+                        DropdownMenu(
+                            expanded = showSpeedMenu,
+                            onDismissRequest = { showSpeedMenu = false },
+                            modifier = Modifier.background(gc.surfaceCard),
+                        ) {
+                            listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
+                                DropdownMenuItem(
+                                    text = { Text("${speed}×", color = gc.textPrimary) },
+                                    onClick = { onSetSpeed(speed); showSpeedMenu = false },
+                                )
+                            }
+                        }
+                    }
+                    CapsuleItem(
+                        Icons.Filled.People, "Listen together", label = null,
+                        active = tHost != null || tGuest != null, accent = accent,
+                    ) { showTogether = true }
+                }
+
+                NpButton(if (isBook) "Chapters" else "Up next", 46.dp, { showQueue = true }) {
+                    Icon(Icons.AutoMirrored.Filled.QueueMusic, if (isBook) "Chapters" else "Up next", tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(24.dp))
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 
     // ── Bottom Sheets ─────────────────────────────────────────────────────────
 
+    if (showTimerMenu) SleepTimerSheet(onDismiss = { showTimerMenu = false })
+    if (showTogether) com.waleve.player.presentation.together.ListenTogetherSheet(onDismiss = { showTogether = false }, vm = togetherVm)
     if (showQueue) QueueSheet(playerState, playerViewModel.playbackController, onDismiss = { showQueue = false })
 
     if (showPlaylistSheet && playlistViewModel != null && playerState.currentSong != null) {
@@ -840,102 +789,221 @@ fun NowPlayingScreen(
     }
 }
 
-// ── Spotify-style action button (icon + label column) ─────────────────────────
+// ── Small parts of the full-screen player ─────────────────────────────────────
 
+/** White status / navigation bar icons while this dark page is open; the theme's own when it closes. */
 @Composable
-private fun SpotifyActionButton(
-    icon: ImageVector,
-    label: String,
-    tint: Color = NpInk.copy(alpha = 0.55f),
-    isActive: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.springClick(onClick = onClick)
-            .clip(RoundedCornerShape(14.dp))
-            
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(
-            icon, null,
-            tint = tint,
-            modifier = Modifier.size(22.dp),
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            fontSize = 10.sp,
-            maxLines = 1,
-        )
+private fun LightSystemBars(isNightMode: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view, isNightMode) {
+        val window = (view.context as? android.app.Activity)?.window
+        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }
+        bars?.isAppearanceLightStatusBars = false
+        bars?.isAppearanceLightNavigationBars = false
+        onDispose {
+            bars?.isAppearanceLightStatusBars = !isNightMode
+            bars?.isAppearanceLightNavigationBars = !isNightMode
+        }
     }
 }
 
-// ── Audio output + earbuds battery row ─────────────────────────────────────────
-
+/** A big, plain control: just the glyph, with a soft press. */
 @Composable
-private fun OutputBatteryRow(
+private fun NpButton(description: String, box: androidx.compose.ui.unit.Dp, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.springClick(onClick = onClick).size(box)
+            .semantics { contentDescription = description; role = androidx.compose.ui.semantics.Role.Button },
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+/** Small round glass button next to the song name (favourite, more). */
+@Composable
+private fun NpChip(icon: ImageVector, description: String, tint: Color = Color.White, onClick: () -> Unit) {
+    Box(
+        Modifier.springClick(onClick = onClick).size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, description, tint = tint, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** ··· next to the song name: add to playlist, share, lyrics. */
+@Composable
+private fun MoreMenu(
+    expanded: Boolean,
+    onExpand: (Boolean) -> Unit,
+    showLyrics: Boolean,
+    onPlaylist: () -> Unit,
+    onShare: () -> Unit,
+    onLyrics: () -> Unit,
+) {
+    val gc = LocalGhibliColors.current
+    Box {
+        NpChip(Icons.Filled.MoreHoriz, "More options") { onExpand(true) }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpand(false) },
+            modifier = Modifier.background(gc.surfaceCard),
+        ) {
+            DropdownMenuItem(
+                text = { Text("Add to Playlist", color = gc.textPrimary) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = gc.accent) },
+                onClick = { onExpand(false); onPlaylist() },
+            )
+            DropdownMenuItem(
+                text = { Text("Share", color = gc.textPrimary) },
+                leadingIcon = { Icon(Icons.Filled.Share, null, tint = gc.accent) },
+                onClick = { onExpand(false); onShare() },
+            )
+            DropdownMenuItem(
+                text = { Text(if (showLyrics) "Hide Lyrics" else "Show Lyrics", color = gc.textPrimary) },
+                leadingIcon = {
+                    Icon(if (showLyrics) Icons.AutoMirrored.Filled.List else Icons.AutoMirrored.Filled.Notes, null, tint = gc.accent)
+                },
+                onClick = { onExpand(false); onLyrics() },
+            )
+        }
+    }
+}
+
+/** One button inside the bottom capsule; shows a short label when it's on (timer left, speed). */
+@Composable
+private fun CapsuleItem(icon: ImageVector, description: String, label: String?, active: Boolean, accent: Color, onClick: () -> Unit) {
+    val c = if (active) accent else Color.White.copy(alpha = 0.75f)
+    Row(
+        Modifier.springClick(onClick = onClick).clip(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, description, tint = c, modifier = Modifier.size(20.dp))
+        if (label != null) {
+            Spacer(Modifier.width(5.dp))
+            Text(label, color = c, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+    }
+}
+
+/** Phone media volume: follows the volume buttons, drag or tap to change. */
+@Composable
+private fun VolumeRow(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val am = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val max = remember { am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var level by remember { mutableFloatStateOf(am.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat()) }
+    var dragging by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: android.content.Intent?) {
+                if (!dragging) level = am.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat()
+            }
+        }
+        androidx.core.content.ContextCompat.registerReceiver(
+            context, receiver, android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+    fun set(f: Float) {
+        level = f.coerceIn(0f, 1f)
+        val idx = kotlin.math.round(level * max).toInt()
+        if (idx != am.getStreamVolume(AudioManager.STREAM_MUSIC)) runCatching { am.setStreamVolume(AudioManager.STREAM_MUSIC, idx, 0) }
+    }
+    val h by androidx.compose.animation.core.animateDpAsState(if (dragging) 8.dp else 4.dp, label = "volH")
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.VolumeDown, "Quieter", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+        Box(
+            Modifier
+                .weight(1f)
+                .padding(horizontal = 10.dp)
+                .height(28.dp)
+                .pointerInput(Unit) { detectTapGestures { set(it.x / size.width) } }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragging = true; set(it.x / size.width) },
+                        onDragEnd = { dragging = false },
+                        onDragCancel = { dragging = false },
+                    ) { change, _ ->
+                        change.consume()
+                        set(change.position.x / size.width)
+                    }
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth().height(h).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
+            Box(
+                Modifier.fillMaxWidth(level.coerceAtLeast(0.001f)).height(h).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (dragging) 0.95f else 0.78f))
+            )
+        }
+        Icon(Icons.Filled.VolumeUp, "Louder", tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(18.dp))
+    }
+}
+
+/** "🎧 Galaxy Buds · L 80% · R 75% · Case 40%" in one quiet line (or the phone's own output). */
+@Composable
+private fun OutputLine(
     headset: com.waleve.player.service.HeadsetBattery?,
     fallback: AudioOutputInfo,
     accent: Color,
-    sleepLabel: String?,
     onAskPermission: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .glass(RoundedCornerShape(18.dp), alpha = 0.6f, elevation = 0.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (headset != null) Icons.Filled.Headphones else fallback.icon,
-                contentDescription = null, tint = accent, modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                headset?.name ?: fallback.label,
-                color = NpInk.copy(alpha = 0.78f), fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            // Earbuds that only share one level: show it right here
-            if (headset != null && !headset.hasSides && headset.overall != null) {
-                BudBattery(null, headset.overall, false, accent)
-                if (sleepLabel != null) Spacer(Modifier.width(8.dp))
-            }
-            if (sleepLabel != null) {
-                Text(sleepLabel, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        Icon(
+            if (headset != null) Icons.Filled.Headphones else fallback.icon,
+            contentDescription = null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            headset?.name ?: fallback.label,
+            color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
         when {
             headset == null -> Unit
             !headset.canRead -> {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.springClick(onClick = onAskPermission)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(accent.copy(alpha = 0.14f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.Bluetooth, null, tint = accent, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Show earbuds battery", color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
-                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Show battery", color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp,
+                    modifier = Modifier.springClick(onClick = onAskPermission).clip(RoundedCornerShape(50))
+                        .background(accent.copy(alpha = 0.18f)).padding(horizontal = 9.dp, vertical = 3.dp),
+                )
             }
             headset.hasSides -> {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Spacer(Modifier.width(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     headset.left?.let { BudBattery("L", it, headset.leftCharging, accent) }
                     headset.right?.let { BudBattery("R", it, headset.rightCharging, accent) }
                     headset.case?.let { BudBattery("Case", it, headset.caseCharging, accent) }
                 }
             }
+            headset.overall != null -> {
+                Spacer(Modifier.width(8.dp))
+                BudBattery(null, headset.overall, false, accent)
+            }
         }
     }
+}
+
+/** A deep, rich version of this colour for the dark background (grey covers stay grey). */
+private fun Color.deep(value: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(this.toArgb(), hsv)
+    if (hsv[1] >= 0.2f) hsv[1] = (hsv[1] * 1.12f).coerceAtMost(0.85f)
+    hsv[2] = value
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** Light enough to read on the dark background (artist name, buttons that are on). */
+private fun Color.bright(): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(this.toArgb(), hsv)
+    hsv[1] = if (hsv[1] < 0.2f) hsv[1] * 0.5f else hsv[1].coerceIn(0.35f, 0.62f)
+    hsv[2] = hsv[2].coerceAtLeast(0.92f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
 /** "L ▮▮▮▯ 80%" — a tiny battery that turns amber / red when low and green while charging. */
@@ -1182,8 +1250,8 @@ private fun cleanTrackTitle(raw: String?): String {
 private fun cleanArtistName(raw: String?): String =
     if (raw.isNullOrBlank() || raw.trim() == "<unknown>") "Unknown Artist" else raw.trim()
 
-/** Text / icon colour on the light glass Now Playing screen. */
-private val NpInk: androidx.compose.ui.graphics.Color get() = GlassInk
+/** Text / icon colour on the dark, full-screen Now Playing page. */
+private val NpInk: androidx.compose.ui.graphics.Color get() = Color.White
 
 /** "2h 05m" / "14m" / "<1m" — time left in an audiobook. */
 private fun formatBookLeft(ms: Long): String {
