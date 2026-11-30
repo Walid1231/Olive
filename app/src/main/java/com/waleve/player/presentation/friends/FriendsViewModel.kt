@@ -206,7 +206,7 @@ class FriendsViewModel @Inject constructor(
         busy(toUid, true)
         viewModelScope.launch {
             friendRepository.sendFriendRequest(toUid, toName)
-                .onSuccess { r -> ok(if (r == SendRequestResult.BECAME_FRIENDS) "You and $toName are now friends! 🎉" else "Request sent to $toName") }
+                .onSuccess { r -> ok(if (r == SendRequestResult.BECAME_FRIENDS) "You and $toName are now friends!" else "Request sent to $toName") }
                 .onFailure { fail(it, "Couldn't send the request") }
             busy(toUid, false)
         }
@@ -217,7 +217,7 @@ class FriendsViewModel @Inject constructor(
         busy(req.requestId, true)
         viewModelScope.launch {
             friendRepository.acceptFriendRequest(req.requestId, req.fromUid)
-                .onSuccess { ok("You and ${req.fromName} are now friends! 🎉") }
+                .onSuccess { ok("You and ${req.fromName} are now friends!") }
                 .onFailure { fail(it, "Couldn't accept") }
             busy(req.requestId, false)
         }

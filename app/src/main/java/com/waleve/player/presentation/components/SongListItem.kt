@@ -155,7 +155,7 @@ fun SongListItem(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (isPlaying) "♪ $subtitle" else subtitle,
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (isPlaying) gc.accent else gc.textSecondary,
                 maxLines = 1,

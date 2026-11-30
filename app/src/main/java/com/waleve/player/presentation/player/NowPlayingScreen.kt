@@ -975,7 +975,7 @@ private fun BudBattery(label: String?, level: Int, charging: Boolean, accent: Co
         Spacer(Modifier.width(5.dp))
         Text("$level%", color = NpInk, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
         if (charging) {
-            Text(" ⚡", color = color, fontSize = 10.sp)
+            Icon(androidx.compose.material.icons.Icons.Rounded.Bolt, null, tint = color, modifier = Modifier.padding(start = 2.dp).size(11.dp))
         }
     }
 }

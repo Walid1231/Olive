@@ -186,7 +186,7 @@ fun SongSelectionBottomSheet(
                                     .background(gc.surfaceCard),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("♪", color = gc.textMuted)
+                                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.MusicNote, null, tint = gc.textMuted, modifier = androidx.compose.ui.Modifier.size(18.dp))
                             }
                         }
 

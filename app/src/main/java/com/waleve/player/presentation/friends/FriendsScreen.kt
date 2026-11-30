@@ -181,7 +181,7 @@ fun FriendsScreen(
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { e ->
-            val msg = when (e) { is FriendsUiEvent.Success -> e.message; is FriendsUiEvent.Error -> "⚠ " + e.message }
+            val msg = when (e) { is FriendsUiEvent.Success -> e.message; is FriendsUiEvent.Error -> e.message }
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
         }
     }
@@ -462,7 +462,7 @@ private fun LazyListScope.inboxTab(
                 InboxNotificationType.REACTION -> {
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(n.reaction ?: "💬", fontSize = 30.sp)
+                        n.reaction?.let { Text(it, fontSize = 30.sp) } ?: Icon(Icons.Rounded.ChatBubbleOutline, null, tint = GlassAccent, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             n.message?.let { Text("“$it”", color = GlassInk, fontWeight = FontWeight.Bold, fontSize = 15.sp) }

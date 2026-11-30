@@ -5,4 +5,11 @@
         <item name="android:statusBarColor">#0A1620</item>
         <item name="android:navigationBarColor">#0A1620</item>
     </style>
+    <!-- Launch screen: logo on the app's night blue, then it zooms away into the app -->
+    <style name="Theme.WaLEve.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0A1620</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">#0A1620</item>
+        <item name="postSplashScreenTheme">@style/Theme.WaLEve</item>
+    </style>
 </resources>

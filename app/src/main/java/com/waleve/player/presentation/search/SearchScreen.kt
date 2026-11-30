@@ -325,7 +325,7 @@ private fun SearchIdleState(
     textMuted: Color,
     onGenreClick: (String) -> Unit,
 ) {
-    val genres = listOf("Lo-fi 🎵", "Jazz 🎷", "Pop ✨", "Anime 🌸", "Classical 🎻", "Hip-hop 🎤")
+    val genres = listOf("Lo-fi" to androidx.compose.material.icons.Icons.Rounded.Headphones, "Jazz" to androidx.compose.material.icons.Icons.Rounded.MusicNote, "Pop" to androidx.compose.material.icons.Icons.Rounded.AutoAwesome, "Anime" to androidx.compose.material.icons.Icons.Rounded.LocalFlorist, "Classical" to androidx.compose.material.icons.Icons.Rounded.LibraryMusic, "Hip-hop" to androidx.compose.material.icons.Icons.Rounded.Mic)
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -376,16 +376,20 @@ private fun SearchIdleState(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp),
             ) {
-                row.forEach { genre ->
+                row.forEach { (genre, icon) ->
                     Box(
-                        modifier = Modifier.springClick { onGenreClick(genre.split(" ").first()) }
+                        modifier = Modifier.springClick { onGenreClick(genre) }
                             .clip(RoundedCornerShape(20.dp))
                             .background(accentColor.copy(alpha = 0.10f))
                             .border(1.dp, accentColor.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
                             
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                     ) {
-                        Text(genre, style = MaterialTheme.typography.labelMedium, color = accentColor)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(icon, null, tint = accentColor, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(genre, style = MaterialTheme.typography.labelMedium, color = accentColor)
+                        }
                     }
                 }
             }

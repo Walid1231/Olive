@@ -121,7 +121,11 @@ fun HomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(greeting, color = GlassSub, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("$firstName ✦", color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(firstName, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Spacer(Modifier.width(6.dp))
+                        Icon(androidx.compose.material.icons.Icons.Rounded.AutoAwesome, null, tint = GlassAccent, modifier = Modifier.size(20.dp))
+                    }
                 }
                 var sleepSheet by remember { mutableStateOf(false) }
                 GlassIconButton(Icons.Rounded.Bedtime, { sleepSheet = true }, contentDescription = "Sleep timer")

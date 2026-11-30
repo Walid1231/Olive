@@ -361,7 +361,11 @@ fun TogetherBanner(onClick: () -> Unit, modifier: Modifier = Modifier, vm: Toget
             val unread by vm.chatUnread.collectAsStateWithLifecycle()
             if (unread > 0) {
                 Box(Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White).padding(horizontal = 7.dp, vertical = 2.dp)) {
-                    Text("💬 $unread", color = GlassAccent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(androidx.compose.material.icons.Icons.Rounded.ChatBubble, null, tint = GlassAccent, modifier = Modifier.size(11.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("$unread", color = GlassAccent, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
                 Spacer(Modifier.width(6.dp))
             }
@@ -430,7 +434,7 @@ private fun ChatPanel(messages: List<com.waleve.player.domain.model.ChatMessage>
         }
         Spacer(Modifier.height(8.dp))
         if (messages.isEmpty()) {
-            Text("Say hi 👋 — or react to the song", color = GlassMuted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+            Text("Say hi, or react to the song", color = GlassMuted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
         } else {
             androidx.compose.foundation.lazy.LazyColumn(
                 state = listState,

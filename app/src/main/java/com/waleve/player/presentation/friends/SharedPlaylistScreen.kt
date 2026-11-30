@@ -52,7 +52,7 @@ fun SharedPlaylistScreen(
         events.collect { event ->
             when (event) {
                 is SharedPlaylistUiEvent.Success  -> snackbarHostState.showSnackbar(event.message)
-                is SharedPlaylistUiEvent.Error    -> snackbarHostState.showSnackbar("⚠ ${event.message}")
+                is SharedPlaylistUiEvent.Error    -> snackbarHostState.showSnackbar(event.message)
                 is SharedPlaylistUiEvent.Imported -> onImported(event.localPlaylistId)
             }
         }
@@ -137,12 +137,14 @@ fun SharedPlaylistScreen(
             // Remote tracks
             if (remoteTracks.isNotEmpty()) {
                 item {
-                    Text(
-                        "📥 Downloadable Tracks (${remoteTracks.size})",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = gc.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Download, null, tint = gc.accent, modifier = Modifier.size(18.dp))
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text("Downloadable tracks (${remoteTracks.size})", color = gc.textPrimary, fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 items(remoteTracks, key = { it.videoId ?: it.title }) { track ->
                     SharedTrackRow(
@@ -160,13 +162,19 @@ fun SharedPlaylistScreen(
                     Spacer(Modifier.height(8.dp))
                     HorizontalDivider(color = gc.textSecondary.copy(alpha = 0.2f), modifier = Modifier.padding(horizontal = 16.dp))
 
-                    Text(
-                        "🔒 Local-Only Tracks (${localOnlyTracks.size}) — cannot be downloaded",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = gc.textSecondary,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                    )
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Lock, null, tint = gc.textSecondary, modifier = Modifier.size(16.dp))
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Local-only tracks (${localOnlyTracks.size}) · can't be downloaded",
+                            color = gc.textSecondary,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                        )
+                    }
                 }
                 items(localOnlyTracks, key = { "local_${it.title}_${it.artist}" }) { track ->
                     LocalOnlyTrackRow(track = track, gc = gc)

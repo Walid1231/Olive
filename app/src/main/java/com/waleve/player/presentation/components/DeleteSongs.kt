@@ -86,7 +86,7 @@ class DeleteSongsViewModel @Inject constructor(
         when (val o = helper.delete(songs.map { it.path })) {
             is MediaDeleteHelper.Outcome.Deleted -> finish(songs.filter { it.path in o.paths })
             is MediaDeleteHelper.Outcome.NeedsConsent -> _events.tryEmit(Event.AskSystem(o.sender, songs.filter { it.path in o.paths }))
-            is MediaDeleteHelper.Outcome.Failed -> _events.tryEmit(Event.Toast("⚠ ${o.message}"))
+            is MediaDeleteHelper.Outcome.Failed -> _events.tryEmit(Event.Toast("${o.message}"))
         }
     }
 

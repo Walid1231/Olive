@@ -116,7 +116,7 @@ fun ShareSongBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (tooBig) "⚠" else if (needsUpload) "☁" else "🔗", fontSize = 14.sp)
+                    androidx.compose.material3.Icon(if (tooBig) androidx.compose.material.icons.Icons.Rounded.Warning else if (needsUpload) androidx.compose.material.icons.Icons.Rounded.CloudUpload else androidx.compose.material.icons.Icons.Rounded.Link, null, tint = if (tooBig) ErrorRed else gc.textSecondary, modifier = Modifier.size(16.dp))
                     Text(
                         when {
                             tooBig -> "This $kind is ${"%.0f".format(sizeMb)} MB. Free sharing allows up to 50 MB per file — split it into chapters or share a smaller copy."

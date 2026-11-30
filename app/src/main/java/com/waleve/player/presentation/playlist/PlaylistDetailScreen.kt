@@ -67,7 +67,7 @@ fun PlaylistDetailScreen(
         shareVm.events.collect { event ->
             when (event) {
                 is ShareUiEvent.Success -> snackbarHostState.showSnackbar(event.message)
-                is ShareUiEvent.Error   -> snackbarHostState.showSnackbar("⚠ ${event.message}")
+                is ShareUiEvent.Error   -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }
@@ -229,7 +229,7 @@ fun SharePlaylistBottomSheet(
                         modifier = Modifier.fillMaxWidth().padding(10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("⚠", fontSize = 14.sp)
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Warning, null, tint = ErrorRed, modifier = Modifier.size(16.dp))
                         Text(
                             "$localOnlyCount local-only track${if (localOnlyCount > 1) "s" else ""} will be visible but not downloadable for friends.",
                             color = ErrorRed,

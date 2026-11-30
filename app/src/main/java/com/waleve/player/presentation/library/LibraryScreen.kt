@@ -351,7 +351,7 @@ private fun SongsTab(
         shareVm.events.collect { event ->
             when (event) {
                 is com.waleve.player.presentation.playlist.ShareUiEvent.Success -> snackbarHostState.showSnackbar(event.message)
-                is com.waleve.player.presentation.playlist.ShareUiEvent.Error   -> snackbarHostState.showSnackbar("⚠ ${event.message}")
+                is com.waleve.player.presentation.playlist.ShareUiEvent.Error   -> snackbarHostState.showSnackbar(event.message)
             }
         }
     }

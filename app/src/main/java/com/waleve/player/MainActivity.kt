@@ -50,7 +50,16 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
         super.onCreate(savedInstanceState)
+        // The logo grows a little and fades while the launch screen dissolves into the app
+        splash.setOnExitAnimationListener { provider ->
+            val icon = runCatching { provider.iconView }.getOrNull()
+            icon?.animate()?.scaleX(1.35f)?.scaleY(1.35f)?.alpha(0f)?.setDuration(420)
+                ?.setInterpolator(android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1f))?.start()
+            provider.view.animate().alpha(0f).setStartDelay(120).setDuration(360)
+                .withEndAction { runCatching { provider.remove() } }.start()
+        }
         handleShare(intent)
         enableEdgeToEdge()
         requestRequiredPermissions()

@@ -123,10 +123,15 @@ fun AuthScreen(
             }
             errorText?.let { err ->
                 Spacer(Modifier.height(12.dp))
-                Text(
-                    "⚠ $err", color = GlassDanger, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 18.sp,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassDanger.copy(alpha = 0.08f)).padding(12.dp),
-                )
+                androidx.compose.foundation.layout.Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(GlassDanger.copy(alpha = 0.08f)).padding(12.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                ) {
+                    Icon(androidx.compose.material.icons.Icons.Rounded.ErrorOutline, null, tint = GlassDanger, modifier = Modifier.size(18.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    Text(err, color = GlassDanger, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 18.sp, modifier = Modifier.weight(1f, fill = false))
+                }
                 // What actually failed, small: a screenshot of this tells exactly what went wrong
                 errorDetail?.let { d ->
                     Spacer(Modifier.height(6.dp))
