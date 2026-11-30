@@ -28,12 +28,15 @@ dumpall() {
 }
 
 adb shell getprop ro.build.version.release > $OUT/android.txt
-APK=$(ls app/build/outputs/apk/debug/*x86_64*.apk | head -1)
+APK=app/build/outputs/apk/debug/Olive.apk
 adb install -r -g "$APK" > $OUT/install.txt 2>&1
 adb shell appops set $PKG POST_NOTIFICATION allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO
-adb push OliveTest.wav /sdcard/Music/OliveTest.wav
+# Storage is mounted a bit after boot
+for i in $(seq 1 40); do adb shell "mkdir -p /sdcard/Music && touch /sdcard/Music/.probe" && break; sleep 3; done
+adb push OliveTest.wav /sdcard/Music/OliveTest.wav || { adb push OliveTest.wav /data/local/tmp/OliveTest.wav; adb shell cp /data/local/tmp/OliveTest.wav /sdcard/Music/OliveTest.wav; }
+adb shell ls -la /sdcard/Music/
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/OliveTest.wav
 sleep 5
 adb logcat -c
@@ -41,7 +44,12 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 12; shot 01-start
 # Dismiss anything in the way (update dialog etc.), go to the library, play the test file
 tap_text "Later" a; sleep 2
-tap_text "Library" b; sleep 4; shot 02-library
+tap_text "Library" b
+if grep -q "NOT FOUND" <<< "$(tail -1 /tmp/xy 2>/dev/null; [ -z "$(cat /tmp/xy)" ] && echo NOT FOUND)"; then
+  read W H <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
+  adb shell input tap $((W/2)) $((H*915/1000)); echo "tapped nav centre"
+fi
+sleep 4; shot 02-library
 tap_text "Rescan" c; sleep 6
 tap_text "OliveTest" d; sleep 10; shot 03-playing
 dumpall playing
@@ -52,4 +60,9 @@ adb shell input keyevent 26; sleep 3; adb shell input keyevent 26; sleep 4; shot
 dumpall locked
 adb logcat -d -v time > $OUT/logcat.txt
 grep -i -E "waleve|MediaSessionService|MediaNotification|ForegroundService|MediaDataManager|MediaData|media_session|NotificationService|olive_player|Keyguard.*[Mm]edia" $OUT/logcat.txt > $OUT/logcat-filtered.txt
+# Key facts straight into the job log too
+echo "===== NOTIFICATIONS (olive) ====="; grep -n -A40 "pkg=com.waleve.player" $OUT/notification-playing.txt | head -120
+echo "===== MEDIA SESSION (olive) ====="; grep -n -B2 -A30 "com.waleve.player" $OUT/media_session-playing.txt | head -100
+echo "===== SERVICES ====="; head -60 $OUT/services-playing.txt
+echo "===== LOGCAT ====="; tail -150 $OUT/logcat-filtered.txt
 echo done
