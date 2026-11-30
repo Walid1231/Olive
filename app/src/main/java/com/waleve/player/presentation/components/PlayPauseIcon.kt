@@ -37,16 +37,16 @@ fun PlayPauseIcon(playing: Boolean, color: Color, modifier: Modifier = Modifier)
         // Pause: two bars 0.22–0.42 and 0.58–0.78, from y 0.18 to 0.82
         path.reset()
         // left half of ▶  ⇄  left bar
-        path.moveTo(p(Offset(0.30f, 0.17f), Offset(0.22f, 0.18f)))
-        path.lineTo(p(Offset(0.58f, 0.335f), Offset(0.42f, 0.18f)))
-        path.lineTo(p(Offset(0.58f, 0.665f), Offset(0.42f, 0.82f)))
-        path.lineTo(p(Offset(0.30f, 0.83f), Offset(0.22f, 0.82f)))
+        p(Offset(0.30f, 0.17f), Offset(0.22f, 0.18f)).let { path.moveTo(it.x, it.y) }
+        p(Offset(0.58f, 0.335f), Offset(0.42f, 0.18f)).let { path.lineTo(it.x, it.y) }
+        p(Offset(0.58f, 0.665f), Offset(0.42f, 0.82f)).let { path.lineTo(it.x, it.y) }
+        p(Offset(0.30f, 0.83f), Offset(0.22f, 0.82f)).let { path.lineTo(it.x, it.y) }
         path.close()
         // right half of ▶ (a sliver to the tip)  ⇄  right bar
-        path.moveTo(p(Offset(0.58f, 0.335f), Offset(0.58f, 0.18f)))
-        path.lineTo(p(Offset(0.86f, 0.50f), Offset(0.78f, 0.18f)))
-        path.lineTo(p(Offset(0.86f, 0.50f), Offset(0.78f, 0.82f)))
-        path.lineTo(p(Offset(0.58f, 0.665f), Offset(0.58f, 0.82f)))
+        p(Offset(0.58f, 0.335f), Offset(0.58f, 0.18f)).let { path.moveTo(it.x, it.y) }
+        p(Offset(0.86f, 0.50f), Offset(0.78f, 0.18f)).let { path.lineTo(it.x, it.y) }
+        p(Offset(0.86f, 0.50f), Offset(0.78f, 0.82f)).let { path.lineTo(it.x, it.y) }
+        p(Offset(0.58f, 0.665f), Offset(0.58f, 0.82f)).let { path.lineTo(it.x, it.y) }
         path.close()
         drawPath(path, color, style = Fill)
         // A thin round-joined outline softens the corners
