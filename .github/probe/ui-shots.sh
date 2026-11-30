@@ -49,11 +49,9 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 12; shot 01-start
 # Dismiss anything in the way (update dialog etc.), go to the library, play the test file
 tap_text "Later" a; sleep 2
-tap_text "Library" b
-if grep -q "NOT FOUND" <<< "$(tail -1 /tmp/xy 2>/dev/null; [ -z "$(cat /tmp/xy)" ] && echo NOT FOUND)"; then
-  read W H <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
-  adb shell input tap $((W/2)) $((H*915/1000)); echo "tapped nav centre"
-fi
+# Library = the middle tab of the bottom bar
+read W H <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
+adb shell input tap $((W/2)) $((H*895/1000)); echo "tapped nav centre"
 sleep 4; shot 02-library
 
 tap_text "Someday" d; sleep 8; shot 03-playing
