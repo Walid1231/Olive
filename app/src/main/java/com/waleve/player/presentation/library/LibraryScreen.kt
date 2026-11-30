@@ -95,6 +95,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.waleve.player.presentation.components.collapsible
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.ui.draw.clip
@@ -156,13 +158,26 @@ fun LibraryScreen(
     // Tabs: 0 Songs · 1 Audiobooks · 2 Albums · 3 Artists · 4 Genres · 5 Folders
     val isBooks = selectedTab == 1
 
-    Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
+    // Scrolling a list tucks the shortcuts + filters away; pulling down at the top brings them back
+    val collapse = com.waleve.player.presentation.components.rememberCollapseState()
+    Column(
+        modifier = modifier.fillMaxSize().statusBarsPadding()
+            .nestedScroll(collapse.connection),
+    ) {
         // ── Header ──
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Library", color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, modifier = Modifier.weight(1f))
+            Text(
+                "Library", color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp,
+                modifier = Modifier.weight(1f).graphicsLayer {
+                    // the big title gets a little smaller as the header tucks away
+                    val k = 1f - 0.18f * collapse.fraction
+                    scaleX = k; scaleY = k
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                },
+            )
             var settings by remember { mutableStateOf(false) }
             GlassIconButton(Icons.Filled.Tune, { settings = true }, contentDescription = "Library settings")
             if (settings) LibrarySettingsSheet(onDismiss = { settings = false })
@@ -205,6 +220,7 @@ fun LibraryScreen(
             visible = !isBooks,
             enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(260)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 60)),
             exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(240)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)),
+            modifier = Modifier.collapsible(collapse),
         ) {
           Column {
             // Favorites / Playlists tiles

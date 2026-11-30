@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.waleve.player.presentation.components.barInset
 import android.net.Uri
 import com.waleve.player.presentation.components.springClick
@@ -93,9 +94,13 @@ fun PlaylistListScreen(
         )
     }
 
+    // Big title that shrinks into the bar as the list scrolls
+    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            androidx.compose.material3.LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = { Text("Playlists", color = gc.textPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = gc.textPrimary) }

@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.friends
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -57,11 +58,15 @@ fun SharedPlaylistScreen(
         }
     }
 
+    // Big title that shrinks into the bar as the list scrolls
+    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = barInset)) },
         containerColor = Color.Transparent,
         topBar = {
-            TopAppBar(
+            androidx.compose.material3.LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = {
                     Text(
                         text = playlist?.name ?: "Shared Playlist",

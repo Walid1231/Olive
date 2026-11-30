@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,9 +38,13 @@ fun FolderSongsScreen(
     val folderSongs = allSongs.filter { it.folder == folderPath }
     val gc = LocalGhibliColors.current
 
+    // Big title that shrinks into the bar as the list scrolls
+    val scrollBehavior = androidx.compose.material3.TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            androidx.compose.material3.LargeTopAppBar(
+                scrollBehavior = scrollBehavior,
                 title = { Text(folderPath, color = gc.textPrimary) },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = gc.textPrimary) }

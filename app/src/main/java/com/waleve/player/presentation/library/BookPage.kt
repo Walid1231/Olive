@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.waleve.player.presentation.components.frosted
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -103,7 +105,17 @@ fun BookPage(
         } else onSongClick(chapters, index)
     }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The slim title bar shows once the big cover has scrolled away
+    val showBar by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf {
+            listState.firstVisibleItemIndex > 1 ||
+                (listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset > 420)
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -116,10 +128,19 @@ fun BookPage(
                 GlassIconButton(Icons.Rounded.Delete, { deleteSongs(chapters) }, tint = GlassDanger, contentDescription = "Delete book")
             }
         }
-        // ── Cover + name ──
+        // ── Cover + name ── (shrinks, lifts and fades a little as you scroll: parallax)
         item {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))
+                Modifier.fillMaxWidth()
+                    .graphicsLayer {
+                        val off = if (listState.firstVisibleItemIndex == 1) listState.firstVisibleItemScrollOffset.toFloat()
+                            else if (listState.firstVisibleItemIndex > 1) size.height else 0f
+                        val f = (off / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                        translationY = off * 0.45f
+                        scaleX = 1f - 0.12f * f; scaleY = 1f - 0.12f * f
+                        alpha = 1f - 0.85f * f
+                    }
+                    .clip(RoundedCornerShape(30.dp))
                     .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.40f), tint.copy(alpha = 0.10f), Color.Transparent)))
                     .padding(top = 22.dp, bottom = 6.dp, start = 16.dp, end = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -188,6 +209,44 @@ fun BookPage(
                 onDelete = { deleteSongs(listOf(ch)) },
             )
         }
+    }
+    // Slim frosted title bar
+    androidx.compose.animation.AnimatedVisibility(
+        visible = showBar,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) +
+            androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { -it / 3 },
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+        modifier = Modifier.align(Alignment.TopCenter),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
+                .frosted(RoundedCornerShape(22.dp))
+                .glass(RoundedCornerShape(22.dp), alpha = if (com.waleve.player.presentation.components.frostedAvailable) 0.5f else 0.92f)
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, onBack, contentDescription = "Back")
+            Spacer(Modifier.width(10.dp))
+            Artwork(chapters.firstOrNull()?.albumArtUri, Modifier.size(34.dp), corner = 8.dp, seed = albumName.hashCode())
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(albumName, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (bookFrac in 0.001f..0.995f) "${(bookFrac * 100).toInt()}% · ${formatLength(left)} left" else artistName,
+                    color = GlassSub, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(com.waleve.player.presentation.theme.GlassGradient)
+                    .springClick { if (current != null) pvm.playPause() else if (finished) play(0, fromStart = true) else play(resumeAt) },
+                contentAlignment = Alignment.Center,
+            ) {
+                com.waleve.player.presentation.components.PlayPauseIcon(
+                    playing = current != null && ps.isPlaying, color = Color.White, modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
     }
 }
 
