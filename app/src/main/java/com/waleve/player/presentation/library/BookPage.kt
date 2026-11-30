@@ -42,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.waleve.player.presentation.components.frosted
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -222,8 +221,7 @@ fun BookPage(
     ) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
-                .frosted(RoundedCornerShape(22.dp))
-                .glass(RoundedCornerShape(22.dp), alpha = if (com.waleve.player.presentation.components.frostedAvailable) 0.5f else 0.92f)
+                .glass(RoundedCornerShape(22.dp), alpha = 0.94f)
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
