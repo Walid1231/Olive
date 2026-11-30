@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.friends
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -57,7 +58,7 @@ fun SharedPlaylistScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = barInset)) },
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
@@ -102,7 +103,7 @@ fun SharedPlaylistScreen(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + barInset),
         ) {
             // Header card
             item {

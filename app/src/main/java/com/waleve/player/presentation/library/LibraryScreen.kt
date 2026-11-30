@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.ui.unit.sp
 import com.waleve.player.presentation.components.GlassGradientH
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -421,7 +422,7 @@ private fun SongsTab(
         if (isGridView) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 28.dp),
+                contentPadding = PaddingValues(start = 12.dp, top = 4.dp, end = 12.dp, bottom = 28.dp + barInset),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -436,7 +437,7 @@ private fun SongsTab(
         } else {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 28.dp),
+                contentPadding = PaddingValues(bottom = 28.dp + barInset),
             ) {
                 items(songs, key = { it.id }) { song ->
                     SongListItem(
@@ -575,7 +576,7 @@ private fun AudiobooksTab(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 28.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -802,7 +803,7 @@ private fun AlbumsTab(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -821,7 +822,7 @@ private fun ArtistsTab(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 28.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(artists, key = { it.name }) { artist ->
@@ -839,7 +840,7 @@ private fun GenresTab(
     textPrimary: Color,
 ) {
     val gc = LocalGhibliColors.current
-    LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + barInset)) {
         items(genres) { genre ->
             Row(
                 modifier = Modifier.springClick { onGenreClick(genre) }
@@ -890,7 +891,7 @@ private fun FoldersTab(
     textPrimary: Color,
 ) {
     val gc = LocalGhibliColors.current
-    LazyColumn(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+    LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp + barInset)) {
         items(folders) { folder ->
             Row(
                 modifier = Modifier.springClick { onFolderClick(folder) }

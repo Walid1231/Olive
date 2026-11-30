@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -47,7 +48,7 @@ fun FavoritesScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + barInset),
         ) {
             items(favorites, key = { it.id }) { song ->
                 SongListItem(

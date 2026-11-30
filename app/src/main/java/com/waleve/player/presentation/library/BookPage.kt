@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -104,7 +105,7 @@ fun BookPage(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

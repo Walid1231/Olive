@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.search
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -125,7 +126,7 @@ fun DiscoverContent(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         // Mood chips
@@ -563,7 +564,7 @@ fun YtCollectionScreen(
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

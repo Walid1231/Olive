@@ -50,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
@@ -130,7 +131,11 @@ fun GlassBackground(modifier: Modifier = Modifier, artwork: String? = null, cont
         ) { art ->
             if (art != null) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
-                Box(Modifier.fillMaxSize()) {
+                val haze = LocalHazeState.current
+                // The cover backdrop is blurred under the frosted bars too (below the screen content)
+                Box(Modifier.fillMaxSize().then(
+                    if (haze != null && android.os.Build.VERSION.SDK_INT >= 31) Modifier.hazeSource(haze, zIndex = 0f) else Modifier
+                )) {
                     coil.compose.AsyncImage(
                         model = remember(art) {
                             coil.request.ImageRequest.Builder(ctx).data(art).size(48).allowHardware(false).crossfade(false).build()

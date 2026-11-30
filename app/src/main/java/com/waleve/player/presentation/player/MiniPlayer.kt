@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.launch
 import com.waleve.player.presentation.components.sharedCover
+import com.waleve.player.presentation.components.frosted
+import com.waleve.player.presentation.components.frostedAvailable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -126,7 +128,9 @@ fun MiniPlayer(
                 }
             }
             .springClick(onClick = onClick)
-            .glass(RoundedCornerShape(22.dp), alpha = 0.82f)
+            // Frosted glass on Android 12+ (blurs what scrolls behind)
+            .frosted(RoundedCornerShape(22.dp))
+            .glass(RoundedCornerShape(22.dp), alpha = if (frostedAvailable) 0.45f else 0.82f)
             .drawBehind {
                 // Cover-coloured glow on the left, fading out to the right
                 drawRect(

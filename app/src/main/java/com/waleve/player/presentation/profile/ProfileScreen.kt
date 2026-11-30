@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.profile
 
+import com.waleve.player.presentation.components.barInset
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -106,7 +107,8 @@ fun ProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp)
+                .padding(bottom = barInset),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(16.dp))

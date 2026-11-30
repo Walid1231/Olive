@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.background
 import com.waleve.player.presentation.components.springClick
 import androidx.compose.foundation.border
@@ -90,19 +91,20 @@ fun PlaylistDetailScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showSongSelection = true },
+                modifier = Modifier.padding(bottom = barInset),
                 containerColor = gc.accent,
                 contentColor = gc.surface,
             ) {
                 Icon(Icons.Rounded.Add, "Add songs")
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = barInset)) },
         containerColor = gc.surface,
     ) { paddingValues ->
         val songs = playlist?.songs ?: emptyList()
         LazyColumn(
             modifier = Modifier.padding(paddingValues).fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + barInset),
         ) {
             items(songs, key = { it.id }) { song ->
                 SongListItem(

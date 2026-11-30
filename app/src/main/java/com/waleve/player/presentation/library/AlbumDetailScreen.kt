@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ fun AlbumDetailScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import com.waleve.player.presentation.components.barInset
 import android.net.Uri
 import com.waleve.player.presentation.components.springClick
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -105,6 +106,7 @@ fun PlaylistListScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreateDialog = true },
+                modifier = Modifier.padding(bottom = barInset),
                 containerColor = gc.accent,
                 contentColor = gc.surface,
             ) {
@@ -115,7 +117,7 @@ fun PlaylistListScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = 24.dp + barInset),
         ) {
             items(playlists, key = { it.id }) { playlist ->
                 PlaylistItem(

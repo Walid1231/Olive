@@ -10,6 +10,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
@@ -47,6 +49,11 @@ fun WaLeveAppContent() {
       // The playing song's cover becomes the blurred backdrop behind all the glass
       val bgPlayer: PlayerViewModel = hiltViewModel()
       val bgState by bgPlayer.playerState.collectAsStateWithLifecycle()
+      // Frosted glass: the tab bar + mini player blur the screen behind them
+      val hazeState = remember { dev.chrisbanes.haze.HazeState() }
+      var barHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+      val density = androidx.compose.ui.platform.LocalDensity.current
+      androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalHazeState provides hazeState) {
       com.waleve.player.presentation.components.GlassBackground(artwork = bgState.shownSong?.albumArtUri) {
         val navController = rememberNavController()
         // "Share → Olive": jump to the Download page
@@ -124,7 +131,7 @@ fun WaLeveAppContent() {
                     exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)),
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalCoverScope provides this) {
-                    Column(modifier = Modifier.navigationBarsPadding()) {
+                    Column(modifier = Modifier.onSizeChanged { barHeightPx = it.height }.navigationBarsPadding()) {
                         var togetherSheet by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         com.waleve.player.presentation.together.TogetherBanner(onClick = { togetherSheet = true })
                         if (togetherSheet) com.waleve.player.presentation.together.ListenTogetherSheet(onDismiss = { togetherSheet = false })
@@ -165,34 +172,27 @@ fun WaLeveAppContent() {
                 }
             },
         ) { paddingValues ->
+            // Screens run all the way down, under the frosted bar; lists add barInset at the end
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.waleve.player.presentation.components.LocalBarInset provides
+                    if (showBottomBar) with(density) { barHeightPx.toDp() } else 0.dp,
+            ) {
             NavGraph(
                 navController = navController,
                 playerViewModel = playerViewModel,
                 isNightMode = isNightMode,
                 onThemeToggle = themeViewModel::toggleTheme,
-                // Now Playing is full-screen right away (the bar fades out on top of it)
                 modifier = Modifier.fillMaxSize()
-                    .padding(if (showBottomBar) paddingValues else androidx.compose.foundation.layout.PaddingValues(0.dp))
-                    .then(if (showBottomBar) Modifier.fadeBottomEdge() else Modifier),
+                    .padding(top = paddingValues.calculateTopPadding())
+                    .then(
+                        if (android.os.Build.VERSION.SDK_INT >= 31) Modifier.hazeSource(hazeState, zIndex = 1f) else Modifier
+                    ),
             )
+            }
         }
         }
         }
     }
+      }
     }
 }
-
-/** Content softly fades out just above the mini player instead of being cut off with a hard edge. */
-private fun Modifier.fadeBottomEdge(): Modifier = this
-    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = 28.dp.toPx()
-        drawRect(
-            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                0f to Color.Black, 1f to Color.Transparent,
-                startY = size.height - fade, endY = size.height,
-            ),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-        )
-    }

@@ -1,6 +1,7 @@
 package com.waleve.player.presentation.search
 
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.waleve.player.presentation.components.springClick
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -107,7 +108,7 @@ fun SearchScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(snackbarHostState, Modifier.padding(bottom = barInset)) },
         containerColor = Color.Transparent,
         modifier = modifier.fillMaxSize().statusBarsPadding(),
     ) { paddingValues ->
@@ -221,7 +222,7 @@ fun SearchScreen(
                         // Results
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp + barInset),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             item {
@@ -256,7 +257,7 @@ fun SearchScreen(
                         // Suggestions while typing
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp + barInset),
                         ) {
                             items(suggestions, key = { it }) { sug ->
                                 Row(

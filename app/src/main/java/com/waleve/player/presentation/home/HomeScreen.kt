@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.home
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import com.waleve.player.presentation.components.springClick
@@ -111,7 +112,7 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         // ── Header ──

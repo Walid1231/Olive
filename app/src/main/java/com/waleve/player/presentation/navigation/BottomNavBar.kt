@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.waleve.player.presentation.components.frosted
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -87,16 +88,24 @@ fun BottomNavBar(
     badges: Map<String, Int> = emptyMap(),
 ) {
     val shape = RoundedCornerShape(30.dp)
+    val frosted = com.waleve.player.presentation.components.frostedAvailable
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
             .shadow(18.dp, shape, ambientColor = Color(0x2223305A), spotColor = Color(0x2223305A))
             .clip(shape)
+            // Frosted glass on Android 12+: what scrolls behind shows through, blurred
+            .frosted(shape)
             .background(
                 Brush.verticalGradient(
-                    if (com.waleve.player.presentation.theme.GlassMode.dark) listOf(Color(0xFF1E2333).copy(alpha = 0.94f), Color(0xFF161A26).copy(alpha = 0.94f))
-                    else listOf(Color.White.copy(alpha = 0.97f), Color(0xFFF7F6FB).copy(alpha = 0.95f))
+                    if (com.waleve.player.presentation.theme.GlassMode.dark) {
+                        val a = if (frosted) 0.62f else 0.94f
+                        listOf(Color(0xFF1E2333).copy(alpha = a), Color(0xFF161A26).copy(alpha = a))
+                    } else {
+                        if (frosted) listOf(Color.White.copy(alpha = 0.62f), Color(0xFFF7F6FB).copy(alpha = 0.55f))
+                        else listOf(Color.White.copy(alpha = 0.97f), Color(0xFFF7F6FB).copy(alpha = 0.95f))
+                    }
                 )
             )
             .border(1.dp, com.waleve.player.presentation.components.GlassEdge, shape)

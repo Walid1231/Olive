@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.together
 
+import com.waleve.player.presentation.components.barInset
 import android.widget.Toast
 import com.waleve.player.presentation.components.springClick
 import androidx.compose.foundation.background
@@ -227,7 +228,7 @@ fun GroupPlaylistsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, vm: Group
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -329,7 +330,7 @@ fun GroupPlaylistDetailScreen(id: String, onBack: () -> Unit, vm: GroupPlaylistV
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp + barInset),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {

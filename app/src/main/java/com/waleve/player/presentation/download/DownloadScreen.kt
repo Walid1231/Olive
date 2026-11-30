@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.download
 
+import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.waleve.player.presentation.components.springClick
 import androidx.compose.animation.togetherWith
@@ -178,7 +179,7 @@ fun DownloadScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(120.dp))
+        Spacer(modifier = Modifier.height(24.dp + barInset))
     }
 }
 

@@ -140,6 +140,9 @@ ksp {
 dependencies {
     // Core Android
     implementation(libs.androidx.core.ktx)
+    // Frosted glass (blur behind the tab bar + mini player) and the animated launch screen
+    implementation("dev.chrisbanes.haze:haze:1.2.2")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
