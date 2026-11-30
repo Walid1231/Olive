@@ -1,9 +1,10 @@
-## Olive 1.5.19
+## Olive 1.5.20
 
-- Music controls on the lock screen: play, pause, next and previous. Audiobooks also get back 15 s and forward 30 s
-- Not showing on your lock screen? Settings → "Player on lock screen" opens the right setting
-- Audiobook mode in Now Playing: back 15 s / forward 30 s buttons, chapter number and time left
-- Every audiobook has its own page: Resume button, chapters with progress, time left
-- Cleaner names: YouTube labels like "Bengali Audiobook", hashtags and emojis are removed, and the writer is shown as the author
-- Up next: see what plays next, tap to jump, hold and drag to reorder, swipe to remove. "Play next" and "Add to queue" in song menus
-- The cover flies from the mini player into Now Playing
+- Frosted glass tab bar and mini player: what's behind them shows through, blurred
+- Play/pause morphs smoothly, and the seek bar grows while you drag with the time shown above your finger
+- Now Playing background slowly moves with the song's colours
+- Headers tuck away as you scroll: Library, audiobook pages, playlists, artists, albums
+- Lists and cards rise in one after another when a screen opens
+- Icons instead of emoji across the app
+- Bangla text now uses a matching Bangla font
+- New launch screen, and a themed icon that follows your wallpaper colours (Android 13+)
