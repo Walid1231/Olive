@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.home
 
+import androidx.compose.material.icons.rounded.AutoAwesome
 import com.waleve.player.presentation.components.staggerItem
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.offset

@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.player
 
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.clipRect

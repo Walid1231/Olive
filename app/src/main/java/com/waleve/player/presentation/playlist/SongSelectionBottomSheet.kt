@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

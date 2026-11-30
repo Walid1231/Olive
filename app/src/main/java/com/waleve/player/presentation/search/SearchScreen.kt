@@ -1,6 +1,12 @@
 package com.waleve.player.presentation.search
 
 
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.LocalFlorist
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
 import com.waleve.player.presentation.components.staggerIn
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.statusBarsPadding

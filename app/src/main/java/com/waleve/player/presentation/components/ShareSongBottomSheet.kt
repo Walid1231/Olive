@@ -1,5 +1,8 @@
 package com.waleve.player.presentation.components
 
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
