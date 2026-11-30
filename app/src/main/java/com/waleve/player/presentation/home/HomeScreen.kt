@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.home
 
+import com.waleve.player.presentation.components.staggerItem
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
@@ -116,7 +117,7 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         // ── Header ──
-        item {
+        staggerItem("home_1") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(greeting, color = GlassSub, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -142,7 +143,7 @@ fun HomeScreen(
             }
         }
         // ── Search pill ──
-        item {
+        staggerItem("home_2") {
             Row(
                 Modifier.springClick(onClick = onSearchOnline).fillMaxWidth().glass(RoundedCornerShape(26.dp), alpha = 0.7f).padding(horizontal = 16.dp, vertical = 15.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -153,9 +154,9 @@ fun HomeScreen(
             }
         }
         // ── Music access (shown only until granted) ──
-        item { com.waleve.player.presentation.components.StoragePermissionCard(onGranted = viewModel::scanMusic) }
+        staggerItem("home_3") { com.waleve.player.presentation.components.StoragePermissionCard(onGranted = viewModel::scanMusic) }
         if (isScanning && songCount == 0) {
-            item {
+            staggerItem("home_4") {
                 Row(
                     Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), alpha = 0.7f).padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -167,7 +168,7 @@ fun HomeScreen(
             }
         }
         // ── New: home-screen widget (until added or dismissed) ──
-        item {
+        staggerItem("home_5") {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val tipPrefs = remember { ctx.getSharedPreferences("tips", android.content.Context.MODE_PRIVATE) }
             var showTip by remember { mutableStateOf(!tipPrefs.getBoolean("widget_tip_done", false) && !com.waleve.player.widget.WidgetPin.isAdded(ctx)) }
@@ -199,7 +200,7 @@ fun HomeScreen(
             }
         }
         // ── Chips ──
-        item {
+        staggerItem("home_6") {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlassChip("For you", true, {})
                 GlassChip("Songs", false, { onOpenLibrary(0) }, count = songCount.takeIf { it > 0 })
@@ -209,7 +210,7 @@ fun HomeScreen(
         }
         // ── Continue listening ──
         continueListening.firstOrNull()?.let { last ->
-            item {
+            staggerItem("home_7") {
                 // Follows the player: if this book is loaded, the card shows its live state
                 val pvm: com.waleve.player.presentation.player.PlayerViewModel = androidx.hilt.navigation.compose.hiltViewModel()
                 val ps by pvm.playerState.collectAsStateWithLifecycle()
@@ -259,8 +260,8 @@ fun HomeScreen(
         }
         // ── Recently played ──
         if (recentlyPlayed.isNotEmpty()) {
-            item { SectionHeader("Recently played", action = "See all", onAction = { onOpenLibrary(0) }) }
-            item {
+            staggerItem("home_8") { SectionHeader("Recently played", action = "See all", onAction = { onOpenLibrary(0) }) }
+            staggerItem("home_9") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(recentlyPlayed.take(12), key = { "r_${it.id}" }) { song ->
                         PhotoCard(
@@ -275,8 +276,8 @@ fun HomeScreen(
         }
         // ── Quick picks ──
         if (quickPicks.isNotEmpty()) {
-            item { SectionHeader("Quick picks", action = "Shuffle", onAction = { val s = quickPicks.shuffled(); onSongClick(s, 0) }) }
-            item {
+            staggerItem("home_10") { SectionHeader("Quick picks", action = "Shuffle", onAction = { val s = quickPicks.shuffled(); onSongClick(s, 0) }) }
+            staggerItem("home_11") {
                 Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp), alpha = 0.55f).padding(6.dp)) {
                     quickPicks.forEachIndexed { i, song ->
                         SongListItem(
@@ -292,7 +293,7 @@ fun HomeScreen(
         }
         // ── Empty state ──
         if (recentlyPlayed.isEmpty() && mostPlayed.isEmpty() && continueListening.isEmpty()) {
-            item {
+            staggerItem("home_12") {
                 Column(
                     Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp), alpha = 0.55f).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

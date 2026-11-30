@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import com.waleve.player.presentation.components.staggerIn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.background
@@ -114,6 +115,7 @@ fun PlaylistDetailScreen(
             items(songs, key = { it.id }) { song ->
                 SongListItem(
                     song = song,
+                    modifier = Modifier.staggerIn("p${song.id}"),
                     onClick = { onSongClick(songs, songs.indexOf(song)) },
                     onFavoriteClick = { },
                     onAddToPlaylist = { },

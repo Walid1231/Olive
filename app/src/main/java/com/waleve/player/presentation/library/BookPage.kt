@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.staggerIn
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -207,6 +208,7 @@ fun BookPage(
                 onPlayFromStart = { play(i, fromStart = true) },
                 onMoveToSongs = { viewModel.toggleAudiobook(ch) },
                 onDelete = { deleteSongs(listOf(ch)) },
+                modifier = Modifier.staggerIn("ch${ch.id}"),
             )
         }
     }
@@ -263,12 +265,13 @@ private fun ChapterRow(
     onPlayFromStart: () -> Unit,
     onMoveToSongs: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val done = progress >= 0.995f
     val ring by animateFloatAsState(progress.coerceIn(0f, 1f), label = "ring")
     var menu by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .springClick(pressedScale = 0.98f, onClick = onClick)
             .glass(RoundedCornerShape(20.dp), alpha = if (isCurrent) 0.85f else 0.55f)
             .then(if (isCurrent) Modifier.background(accent.copy(alpha = 0.14f)) else Modifier)

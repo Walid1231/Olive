@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.staggerIn
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.ui.unit.sp
 import com.waleve.player.presentation.components.GlassGradientH
@@ -447,6 +448,7 @@ private fun SongsTab(
                         song = song,
                         accentColor = accentColor,
                         onClick = { onSongClick(songs, songs.indexOf(song)) },
+                        modifier = Modifier.staggerIn("g${song.id}"),
                     )
                 }
             }
@@ -465,6 +467,7 @@ private fun SongsTab(
                         onDeleteClick = { deleteSongs(listOf(song)) },
                         onToggleAudiobook = { viewModel.toggleAudiobook(song) },
                         isPlaying = song.id == currentPlayingSongId,
+                        modifier = Modifier.staggerIn("s${song.id}"),
                     )
                 }
             }
@@ -510,11 +513,12 @@ private fun SongGridCard(
     song: Song,
     accentColor: Color,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     PhotoCard(
         model = song.albumArtUri, title = song.title, subtitle = song.artist,
         seed = song.title.hashCode(), onClick = onClick,
-        modifier = Modifier.fillMaxWidth().aspectRatio(0.9f),
+        modifier = modifier.fillMaxWidth().aspectRatio(0.9f),
     )
 }
 
@@ -713,7 +717,7 @@ private fun AudiobooksTab(
                 progress = p,
                 seed = book.name.hashCode(),
                 onClick = { onBookClick(book.name, book.artist) },
-                modifier = Modifier.fillMaxWidth().aspectRatio(0.78f),
+                modifier = Modifier.staggerIn("b${book.name}_${book.artist}").fillMaxWidth().aspectRatio(0.78f),
                 topStart = if (isCurrentBook) {
                     {
                         Row(
@@ -822,7 +826,7 @@ private fun AlbumsTab(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(albums, key = { "${it.name}_${it.artist}" }) { album ->
-            AlbumCard(album = album, onClick = { onAlbumClick(album.name, album.artist) })
+            AlbumCard(album = album, onClick = { onAlbumClick(album.name, album.artist) }, modifier = Modifier.staggerIn("al${album.name}_${album.artist}"))
         }
     }
 }
@@ -840,7 +844,7 @@ private fun ArtistsTab(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(artists, key = { it.name }) { artist ->
-            ArtistCard(artist = artist, onClick = { onArtistClick(artist.name) })
+            ArtistCard(artist = artist, onClick = { onArtistClick(artist.name) }, modifier = Modifier.staggerIn("ar${artist.name}"))
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.playlist
 
+import com.waleve.player.presentation.components.staggerIn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,6 +58,7 @@ fun FavoritesScreen(
         ) {
             items(favorites, key = { it.id }) { song ->
                 SongListItem(
+                    modifier = Modifier.staggerIn("f${song.id}"),
                     song = song,
                     onClick = { onSongClick(favorites, favorites.indexOf(song)) },
                     onFavoriteClick = { },

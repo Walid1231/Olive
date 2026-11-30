@@ -1,6 +1,7 @@
 package com.waleve.player.presentation.search
 
 
+import com.waleve.player.presentation.components.staggerIn
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.foundation.layout.statusBarsPadding
 import com.waleve.player.presentation.components.springClick
@@ -219,7 +220,9 @@ fun SearchScreen(
                         com.waleve.player.presentation.components.SkeletonList(rows = 7, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                     searchResults.isNotEmpty() -> {
-                        // Results
+                        // Results (each new result list rises in again)
+                        val resultsStagger = androidx.compose.runtime.remember(searchResults) { com.waleve.player.presentation.components.StaggerState() }
+                        androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalStagger provides resultsStagger) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp + barInset),
@@ -239,6 +242,7 @@ fun SearchScreen(
                                     isStreaming     = loadingId == result.videoId,
                                     downloadProgress = activeDownloads[result.videoId],
                                     saved           = result.videoId in savedIds,
+                                    modifier        = Modifier.staggerIn("r${result.videoId}"),
                                     accent          = gc.accent,
                                     onPlayClick = {
                                         // Start right away: the rest of the results queue up after it
@@ -251,6 +255,7 @@ fun SearchScreen(
                                     },
                                 )
                             }
+                        }
                         }
                     }
                     query.isNotBlank() && suggestions.isNotEmpty() -> {
@@ -399,12 +404,13 @@ private fun SearchResultCard(
     onPlayClick: () -> Unit,
     onDownloadClick: () -> Unit,
     saved: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val gc = LocalGhibliColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
 
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(com.waleve.player.presentation.theme.GlassFill.copy(alpha = 0.72f))
