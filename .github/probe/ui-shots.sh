@@ -13,7 +13,8 @@ last = len(sys.argv) > 3 and sys.argv[3] == "last"
 best = None
 for n in ET.parse(path).iter("node"):
     t = (n.get("text") or "") + " " + (n.get("content-desc") or "")
-    if want in t.lower():
+    exact = len(sys.argv) > 3 and sys.argv[3] == "exact"
+    if (exact and want == (n.get("text") or "").strip().lower()) or (not exact and want in t.lower()):
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
         best = ((x1 + x2) // 2, (y1 + y2) // 2)
         if not last: break
@@ -49,9 +50,11 @@ adb shell am start -W -n $PKG/.MainActivity
 sleep 12; shot 01-start
 # Dismiss anything in the way (update dialog etc.), go to the library, play the test file
 tap_text "Later" a; sleep 2
-# Library = the middle tab of the bottom bar
+# Home's "Songs" chip lists the songs; fall back to the Library tab (just right of centre)
+tap_text "Songs" b exact; sleep 4
 read W H <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
-adb shell input tap $((W/2)) $((H*895/1000)); echo "tapped nav centre"
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml $OUT/ui-c.xml >/dev/null 2>&1
+if ! grep -q 'text="Someday"' $OUT/ui-c.xml; then adb shell input tap $((W*57/100)) $((H*895/1000)); echo "tapped library tab"; fi
 sleep 4; shot 02-library
 
 tap_text "Someday" d; sleep 8; shot 03-playing
