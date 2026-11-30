@@ -43,12 +43,19 @@ jobs:
           sed -i 's/include("arm64-v8a", "armeabi-v7a")/include("x86_64")/' app/build.gradle.kts
           gradle :app:assembleDebug --stacktrace -q
           ls -la app/build/outputs/apk/debug/
-      - name: Test audio (2 min tagged tone)
+      - name: Test audio (2 min tone)
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=120" -c:a aac -b:a 96k \
-            -metadata title="OliveTest" -metadata artist="Probe Artist" -metadata album="Probe Album" OliveTest.m4a
-          ls -la OliveTest.m4a
+          python3 - <<'PY'
+          import math, struct, wave
+          with wave.open("OliveTest.wav", "w") as w:
+              w.setnchannels(2); w.setsampwidth(2); w.setframerate(44100)
+              frames = bytearray()
+              for i in range(44100 * 120):
+                  v = int(8000 * math.sin(2 * math.pi * 440 * i / 44100))
+                  frames += struct.pack("<hh", v, v)
+              w.writeframes(bytes(frames))
+          PY
+          ls -la OliveTest.wav
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

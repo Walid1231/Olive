@@ -35,8 +35,8 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO
 # Storage is mounted a bit after boot
 for i in $(seq 1 40); do adb shell "mkdir -p /sdcard/Music && touch /sdcard/Music/.probe" && break; sleep 3; done
-adb push OliveTest.m4a /data/local/tmp/OliveTest.m4a
-adb shell cp /data/local/tmp/OliveTest.m4a /storage/emulated/0/Music/OliveTest.m4a
+adb push OliveTest.wav /data/local/tmp/OliveTest.wav
+adb shell cp /data/local/tmp/OliveTest.wav /storage/emulated/0/Music/OliveTest.wav
 adb shell ls -la /storage/emulated/0/Music/
 adb shell content call --uri content://media --method scan_volume --arg external_primary
 sleep 8
