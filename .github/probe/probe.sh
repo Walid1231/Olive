@@ -35,10 +35,13 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell pm grant $PKG android.permission.READ_MEDIA_AUDIO
 # Storage is mounted a bit after boot
 for i in $(seq 1 40); do adb shell "mkdir -p /sdcard/Music && touch /sdcard/Music/.probe" && break; sleep 3; done
-adb push OliveTest.wav /sdcard/Music/OliveTest.wav || { adb push OliveTest.wav /data/local/tmp/OliveTest.wav; adb shell cp /data/local/tmp/OliveTest.wav /sdcard/Music/OliveTest.wav; }
-adb shell ls -la /sdcard/Music/
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/OliveTest.wav
-sleep 5
+adb push OliveTest.m4a /data/local/tmp/OliveTest.m4a
+adb shell cp /data/local/tmp/OliveTest.m4a /storage/emulated/0/Music/OliveTest.m4a
+adb shell ls -la /storage/emulated/0/Music/
+adb shell content call --uri content://media --method scan_volume --arg external_primary
+sleep 8
+adb shell content query --uri content://media/external/audio/media --projection _data:is_music:duration:title:artist > $OUT/mediastore.txt 2>&1
+cat $OUT/mediastore.txt
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 sleep 12; shot 01-start
@@ -50,9 +53,7 @@ if grep -q "NOT FOUND" <<< "$(tail -1 /tmp/xy 2>/dev/null; [ -z "$(cat /tmp/xy)"
   adb shell input tap $((W/2)) $((H*915/1000)); echo "tapped nav centre"
 fi
 sleep 4; shot 02-library
-tap_text "Library settings" c; sleep 3
-tap_text "Rescan" c2; sleep 10
-adb shell input keyevent 4; sleep 3
+
 tap_text "OliveTest" d; sleep 10; shot 03-playing
 dumpall playing
 adb shell cmd statusbar expand-notifications; sleep 3; shot 04-shade
