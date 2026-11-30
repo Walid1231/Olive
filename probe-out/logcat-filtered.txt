@@ -1,0 +1,80 @@
+11-30 20:10:14.005 I/ActivityManager(  636): Background started FGS: Allowed [callingPackage: com.waleve.player; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=com.waleve.player/.service.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+11-30 20:10:14.009 I/ActivityManager(  636): Background started FGS: Allowed [callingPackage: com.waleve.player; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=androidx.media3.session.MediaSessionService cmp=com.waleve.player/.service.PlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<MediaSessionRecord:android.support.v4.media.session.command.GET_EXTRA_BINDER,reasonCode:MEDIA_SESSION_CALLBACK,duration:10000,callingUid:1000>; allowWiu:12; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]; startForegroundDelayMs:35967
+11-30 20:10:14.057 W/MediaPlayerWrapper( 1176): onQueueChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.057 W/MediaPlayerWrapper( 1176): onQueueChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.134 W/MediaPlayerWrapper( 1176): onQueueChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.138 W/MediaPlayerWrapper( 1176): onQueueChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.162 I/m.waleve.player( 4408): Background concurrent mark compact GC freed 8923KB AllocSpace bytes, 39(1608KB) LOS objects, 49% free, 13MB/26MB, paused 2.890ms,3.791ms total 287.228ms
+11-30 20:10:14.169 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=BUFFERING(6), position=0, buffered position=0, speed=0.0, updated=159837, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:14.183 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.183 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.196 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=63869, speed=1.0, updated=159865, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:14.199 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=0, buffered position=63869, speed=1.0, updated=159868, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:14.216 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.220 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:14.258 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
+11-30 20:10:14.292 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
+11-30 20:10:14.486 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
+11-30 20:10:14.731 I/MR2ServiceImpl(  636): registerManager | callerUid: 1000, callerPid: 1253, callerPackage: com.android.settings, targetPackageName: com.waleve.player, targetUserId: UserHandle{0}, hasMediaRoutingControl: true
+11-30 20:10:14.747 I/MR2ServiceImpl(  636): updateScanningState | manager: 4, ownerPackageName: com.android.settings, targetPackageName: com.waleve.player, scanningState: SCREEN_ON_ONLY
+11-30 20:10:14.814 I/MR2ServiceImpl(  636): updateScanningState | manager: 4, ownerPackageName: com.android.settings, targetPackageName: com.waleve.player, scanningState: NOT_SCANNING
+11-30 20:10:14.931 D/MediaResumeListener( 1013): Checking for service component for com.waleve.player
+11-30 20:10:14.937 I/MR2ServiceImpl(  636): registerManager | callerUid: 10180, callerPid: 1013, callerPackage: com.android.systemui, targetPackageName: com.waleve.player, targetUserId: UserHandle{0}, hasMediaRoutingControl: false
+11-30 20:10:15.390 I/MR2ServiceImpl(  636): updateScanningState | manager: 4, ownerPackageName: com.android.settings, targetPackageName: com.waleve.player, scanningState: SCREEN_ON_ONLY
+11-30 20:10:17.203 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3406, buffered position=63869, speed=1.0, updated=162872, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:17.239 I/m.waleve.player( 4408): Compiler allocated 5705KB to compile void com.waleve.player.presentation.player.MiniPlayerKt.MiniPlayer(com.waleve.player.domain.model.PlayerState, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function0, boolean, long, androidx.compose.ui.Modifier, androidx.compose.runtime.Composer, int, int)
+11-30 20:10:20.205 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=6410, buffered position=63869, speed=1.0, updated=165874, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:20.872 D/AndroidRuntime( 5063): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 20:10:20.876 I/AndroidRuntime( 5063): Using default boot image
+11-30 20:10:20.876 I/AndroidRuntime( 5063): Leaving lock profiling enabled
+11-30 20:10:20.985 D/AndroidRuntime( 5063): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 20:10:22.087 D/AndroidRuntime( 5063): Shutting down VM
+11-30 20:10:23.547 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=9756, buffered position=63869, speed=1.0, updated=169216, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:26.548 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=12750, buffered position=63869, speed=1.0, updated=172218, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:29.550 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=15752, buffered position=63869, speed=1.0, updated=175219, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:32.552 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=18757, buffered position=63869, speed=1.0, updated=178221, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:33.504 D/AndroidRuntime( 5093): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 20:10:33.507 I/AndroidRuntime( 5093): Using default boot image
+11-30 20:10:33.507 I/AndroidRuntime( 5093): Leaving lock profiling enabled
+11-30 20:10:33.620 D/AndroidRuntime( 5093): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 20:10:34.722 D/AndroidRuntime( 5093): Shutting down VM
+11-30 20:10:35.554 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=21758, buffered position=63869, speed=1.0, updated=181223, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:38.571 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=24774, buffered position=63869, speed=1.0, updated=184240, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:41.389 D/AndroidRuntime( 5123): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 20:10:41.400 I/AndroidRuntime( 5123): Using default boot image
+11-30 20:10:41.400 I/AndroidRuntime( 5123): Leaving lock profiling enabled
+11-30 20:10:41.569 D/AndroidRuntime( 5123): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 20:10:41.597 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=27790, buffered position=63869, speed=1.0, updated=187253, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:42.758 I/AccessibilityNodeInfoDumper( 5123): Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@a779; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(0, 0 - 320, 331); boundsInWindow: Rect(0, 0 - 320, 331); packageName: com.waleve.player; className: android.widget.ImageView; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: Album Art; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SET_SELECTION - null]; isTextSelectable: false
+11-30 20:10:43.658 D/AndroidRuntime( 5123): Shutting down VM
+11-30 20:10:44.647 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=30854, buffered position=63869, speed=1.0, updated=190316, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:47.649 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=33852, buffered position=63869, speed=1.0, updated=193319, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:47.791 D/AndroidRuntime( 5144): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 20:10:47.794 I/AndroidRuntime( 5144): Using default boot image
+11-30 20:10:47.795 I/AndroidRuntime( 5144): Leaving lock profiling enabled
+11-30 20:10:47.881 D/AndroidRuntime( 5144): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 20:10:48.940 D/AndroidRuntime( 5144): Shutting down VM
+11-30 20:10:50.014 I/ImeTracker(  636): com.waleve.player:9e5718fc: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+11-30 20:10:50.014 I/ImeTracker( 4408): com.waleve.player:9e5718fc: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-30 20:10:50.018 I/GoogleInputMethodService( 1499): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.waleve.player, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-30 20:10:50.024 W/PackageConfigPersister(  636): App-specific configuration not found for packageName: com.waleve.player and userId: 0
+11-30 20:10:50.654 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=36860, buffered position=63869, speed=1.0, updated=196321, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:52.159 I/ImeTracker(  636): com.waleve.player:23433630: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+11-30 20:10:52.162 I/ImeTracker( 4408): com.waleve.player:23433630: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+11-30 20:10:52.167 I/GoogleInputMethodService( 1499): GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.waleve.player, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+11-30 20:10:52.169 W/PackageConfigPersister(  636): App-specific configuration not found for packageName: com.waleve.player and userId: 0
+11-30 20:10:53.656 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=39861, buffered position=63869, speed=1.0, updated=199325, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:54.150 D/AndroidRuntime( 5206): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+11-30 20:10:54.154 I/AndroidRuntime( 5206): Using default boot image
+11-30 20:10:54.154 I/AndroidRuntime( 5206): Leaving lock profiling enabled
+11-30 20:10:54.306 D/AndroidRuntime( 5206): Calling main entry com.android.commands.uiautomator.Launcher
+11-30 20:10:55.368 D/AndroidRuntime( 5206): Shutting down VM
+11-30 20:10:56.271 E/AppOps  (  636): attributionTag  not declared in manifest of com.waleve.player
+11-30 20:10:56.271 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=42476, buffered position=63869, speed=0.0, updated=201940, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:56.272 E/AppOps  (  636): attributionTag  not declared in manifest of com.waleve.player
+11-30 20:10:56.274 D/MediaSessionService(  636): onSessionPlaybackStateChanged: record=com.waleve.player/androidx.media3.session.id./6 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=42476, buffered position=63869, speed=0.0, updated=201943, actions=7339999, custom actions=[], active item id=0, error=null}
+11-30 20:10:56.285 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:56.286 W/MediaPlayerWrapper( 1176): onPlaybackStateChanged(): com.waleve.player tried to update with no new data
+11-30 20:10:56.298 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
+11-30 20:10:56.487 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
+11-30 20:10:56.493 I/NotificationListener( 1271): received notification removed event - com.waleve.player#UserHandle{0},category=-1
