@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.waleve.player.presentation.WaLeveAppContent
 import androidx.lifecycle.lifecycleScope
 import com.waleve.player.domain.usecase.ScanMusicUseCase
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splash = androidx.core.splashscreen.SplashScreen.installSplashScreen(this)
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         // The logo grows a little and fades while the launch screen dissolves into the app
         splash.setOnExitAnimationListener { provider ->
