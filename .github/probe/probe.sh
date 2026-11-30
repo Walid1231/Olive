@@ -50,7 +50,9 @@ if grep -q "NOT FOUND" <<< "$(tail -1 /tmp/xy 2>/dev/null; [ -z "$(cat /tmp/xy)"
   adb shell input tap $((W/2)) $((H*915/1000)); echo "tapped nav centre"
 fi
 sleep 4; shot 02-library
-tap_text "Rescan" c; sleep 6
+tap_text "Library settings" c; sleep 3
+tap_text "Rescan" c2; sleep 10
+adb shell input keyevent 4; sleep 3
 tap_text "OliveTest" d; sleep 10; shot 03-playing
 dumpall playing
 adb shell cmd statusbar expand-notifications; sleep 3; shot 04-shade
