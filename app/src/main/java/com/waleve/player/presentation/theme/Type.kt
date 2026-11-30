@@ -28,7 +28,82 @@ val FrauncesFamily = FontFamily(
 /** Outfit — the app's font (downloaded once through Google Play services, then cached). */
 val outfit = GoogleFont("Outfit")
 
-val OutfitFamily = FontFamily(
+/**
+ * The app's font: Outfit, with Anek Bangla for Bangla letters (both bundled), on Android 10+.
+ * Older phones use the downloaded Outfit and the phone's own Bangla font.
+ */
+val OutfitFamily: FontFamily get() = OliveFonts.family
+
+/**
+ * Builds one Typeface per weight: Latin letters come from Outfit, Bangla ones from Anek Bangla at the
+ * same weight, anything else from the system. Call [init] once at app start.
+ */
+object OliveFonts {
+    @Volatile private var bundled: FontFamily? = null
+
+    val family: FontFamily get() = bundled ?: DownloadedOutfitFamily
+
+    fun init(context: android.content.Context) {
+        if (android.os.Build.VERSION.SDK_INT < 29 || bundled != null) return
+        bundled = runCatching { build(context.applicationContext) }
+            .onFailure { android.util.Log.w("OliveFonts", "bundled fonts unavailable", it) }
+            .getOrNull()
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+    private fun build(context: android.content.Context): FontFamily {
+        fun buffer(resId: Int): java.nio.ByteBuffer {
+            val bytes = context.resources.openRawResource(resId).use { it.readBytes() }
+            return java.nio.ByteBuffer.allocateDirect(bytes.size).order(java.nio.ByteOrder.nativeOrder()).apply { put(bytes); flip() }
+        }
+        // One font file, many weights (both fonts are variable fonts)
+        fun family(buf: java.nio.ByteBuffer, weights: List<Int>, extraAxes: String): android.graphics.fonts.FontFamily {
+            fun font(w: Int) = android.graphics.fonts.Font.Builder(buf)
+                .setWeight(w).setSlant(android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT)
+                .setFontVariationSettings("'wght' $w$extraAxes").build()
+            val b = android.graphics.fonts.FontFamily.Builder(font(weights.first()))
+            weights.drop(1).forEach { b.addFont(font(it)) }
+            return b.build()
+        }
+        val outfitBuf = buffer(R.font.outfit)
+        val banglaBuf = buffer(R.font.anek_bangla)
+        val weights = listOf(300, 400, 500, 600, 700, 800, 900)
+        val latin = family(outfitBuf, weights, "")
+        val bangla = family(banglaBuf, weights.filter { it <= 800 }, ", 'wdth' 100")
+        val fonts = weights.map { w ->
+            val tf = android.graphics.Typeface.CustomFallbackBuilder(latin)
+                .addCustomFallback(bangla)
+                .setStyle(android.graphics.fonts.FontStyle(w, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT))
+                .setSystemFallback("sans-serif")
+                .build()
+            PreloadedFont(FontWeight(w), tf)
+        }
+        return FontFamily(fonts)
+    }
+}
+
+/** A ready-made platform Typeface (with its own fallback chain) for one weight. */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private class PreloadedFont(
+    override val weight: FontWeight,
+    val typeface: android.graphics.Typeface,
+) : androidx.compose.ui.text.font.AndroidFont(
+    androidx.compose.ui.text.font.FontLoadingStrategy.Blocking,
+    Loader,
+    androidx.compose.ui.text.font.FontVariation.Settings(),
+) {
+    override val style: androidx.compose.ui.text.font.FontStyle = androidx.compose.ui.text.font.FontStyle.Normal
+
+    private object Loader : androidx.compose.ui.text.font.AndroidFont.TypefaceLoader {
+        override fun loadBlocking(context: android.content.Context, font: androidx.compose.ui.text.font.AndroidFont) =
+            (font as PreloadedFont).typeface
+        override suspend fun awaitLoad(context: android.content.Context, font: androidx.compose.ui.text.font.AndroidFont) =
+            (font as PreloadedFont).typeface
+    }
+}
+
+private val DownloadedOutfitFamily = FontFamily(
     Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Light),
     Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Normal),
     Font(googleFont = outfit, fontProvider = fontProvider, weight = FontWeight.Medium),
@@ -39,7 +114,7 @@ val OutfitFamily = FontFamily(
 )
 
 /** Kept for old references — now Outfit everywhere. */
-val ManropeFamily = OutfitFamily
+val ManropeFamily: FontFamily get() = OutfitFamily
 
 val WaLeveTypography = Typography(
     // Display — Fraunces serif for big hero text

@@ -20,6 +20,8 @@ class WaLeveApp : Application() {
         // Before Hilt injects anything that uses Firebase
         ensureFirebase()
         super.onCreate()
+        // Outfit + Anek Bangla (bundled) before any screen draws text
+        com.waleve.player.presentation.theme.OliveFonts.init(this)
 
         // Pre-initialize yt-dlp + FFmpeg and update in the background at app startup.
         // This removes the cold-start delay when the user first taps Search or Download,
