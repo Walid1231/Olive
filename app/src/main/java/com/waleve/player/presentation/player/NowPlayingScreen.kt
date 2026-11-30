@@ -1001,8 +1001,8 @@ private fun Color.deep(value: Float): Color {
 private fun Color.bright(): Color {
     val hsv = FloatArray(3)
     android.graphics.Color.colorToHSV(this.toArgb(), hsv)
-    hsv[1] = if (hsv[1] < 0.2f) hsv[1] * 0.5f else hsv[1].coerceIn(0.35f, 0.62f)
-    hsv[2] = hsv[2].coerceAtLeast(0.92f)
+    hsv[1] = if (hsv[1] < 0.2f) hsv[1] * 0.5f else hsv[1].coerceIn(0.30f, 0.48f)
+    hsv[2] = hsv[2].coerceAtLeast(0.96f)
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
