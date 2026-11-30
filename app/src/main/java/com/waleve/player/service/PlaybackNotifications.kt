@@ -83,6 +83,62 @@ object PlaybackNotifications {
         return null
     }
 
+    private const val DIAG = "player_notification_diag"
+
+    /** Something kept the player off the lock screen / shade (shown by "Check why" in settings). */
+    fun record(context: Context, what: String) {
+        android.util.Log.w("OlivePlayer", what)
+        context.getSharedPreferences(DIAG, Context.MODE_PRIVATE).edit()
+            .putString("issue", what.take(200)).putLong("at", System.currentTimeMillis()).apply()
+    }
+
+    /** Is the player's notification posted right now? (null = can't tell) */
+    @OptIn(UnstableApi::class)
+    fun isPosted(context: Context): Boolean? = runCatching {
+        context.getSystemService(NotificationManager::class.java)?.activeNotifications
+            ?.any { it.id == DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID }
+    }.getOrNull()
+
+    /** Plain facts about why the player might not show, label → value. */
+    fun diagnose(context: Context): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        out += "Phone" to "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        out += "Notifications" to if (NotificationManagerCompat.from(context).areNotificationsEnabled()) "allowed" else "OFF"
+        if (Build.VERSION.SDK_INT >= 33) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            out += "Notification permission" to if (granted) "granted" else "NOT granted"
+        }
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26 && nm != null) {
+            val ch = nm.getNotificationChannel(CHANNEL_ID)
+            out += "Music controls" to if (ch == null) "not created yet" else {
+                val imp = when (ch.importance) {
+                    NotificationManager.IMPORTANCE_NONE -> "OFF"; NotificationManager.IMPORTANCE_MIN -> "minimised"
+                    NotificationManager.IMPORTANCE_LOW -> "silent"; else -> "on"
+                }
+                val lock = when (ch.lockscreenVisibility) {
+                    Notification.VISIBILITY_SECRET -> "HIDDEN on lock screen"; Notification.VISIBILITY_PRIVATE -> "private on lock screen"
+                    else -> "shown on lock screen"
+                }
+                "$imp · $lock"
+            }
+        }
+        out += "Player notification" to when (isPosted(context)) { true -> "showing now"; false -> "NOT posted"; null -> "unknown" }
+        val am = context.getSystemService(android.app.ActivityManager::class.java)
+        @Suppress("DEPRECATION")
+        val svc = runCatching { am?.getRunningServices(100)?.firstOrNull { it.service.className == PlaybackService::class.java.name } }.getOrNull()
+        out += "Player service" to when { svc == null -> "not running"; svc.foreground -> "running in foreground"; else -> "running, NOT in foreground" }
+        if (Build.VERSION.SDK_INT >= 28) out += "Background use" to if (am?.isBackgroundRestricted == true) "RESTRICTED" else "allowed"
+        val pm = context.getSystemService(android.os.PowerManager::class.java)
+        out += "Battery optimisation" to if (pm?.isIgnoringBatteryOptimizations(context.packageName) == true) "off for Olive" else "on"
+        val prefs = context.getSharedPreferences(DIAG, Context.MODE_PRIVATE)
+        prefs.getString("issue", null)?.let {
+            out += "Last problem" to "$it · ${android.text.format.DateUtils.getRelativeTimeSpanString(prefs.getLong("at", 0L))}"
+        }
+        return out
+    }
+
     /** Olive's notification settings (the player's own page when notifications are on). */
     fun settingsIntent(context: Context, problem: Problem?): Intent = when {
         Build.VERSION.SDK_INT >= 26 && problem != Problem.NOTIFICATIONS_OFF ->

@@ -29,6 +29,14 @@ class PlaybackService : MediaSessionService() {
         // Player on the lock screen: own channel (shown on the lock screen) + audiobook skip buttons
         PlaybackNotifications.ensureChannel(this)
         setMediaNotificationProvider(OliveNotificationProvider(this))
+        // If Android refuses the foreground start, still show the controls as a normal notification
+        setListener(object : MediaSessionService.Listener {
+            override fun onForegroundServiceStartNotAllowedException() {
+                PlaybackNotifications.record(this@PlaybackService, "Android didn't allow the player to start in the foreground")
+                val s = mediaSession ?: return
+                mainHandler.post { postNormally(s) }
+            }
+        })
 
         // Online songs: links fetched on demand, refreshed silently, cached (see StreamEngine)
         val deps = dagger.hilt.android.EntryPointAccessors.fromApplication(applicationContext, Deps::class.java)
@@ -82,7 +90,48 @@ class PlaybackService : MediaSessionService() {
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) = updateButtons()
             override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) = updateButtons()
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                mainHandler.removeCallbacks(checkPosted)
+                if (isPlaying) mainHandler.postDelayed(checkPosted, 4_000)
+            }
         })
+    }
+
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private var reposted = false
+
+    private val checkPosted = Runnable { checkPostedNow() }
+
+    /** Playing for a few seconds but no player notification? Note why, and try once more. */
+    @OptIn(UnstableApi::class)
+    private fun checkPostedNow() {
+        val s = mediaSession ?: return
+        if (!s.player.isPlaying || PlaybackNotifications.isPosted(this) != false) return
+        PlaybackNotifications.record(
+            this,
+            "Playing but no player notification (session added: ${isSessionAdded(s)}, state ${s.player.playbackState}, items ${s.player.mediaItemCount})",
+        )
+        if (!reposted) {
+            reposted = true
+            onUpdateNotification(s, true)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun postNormally(s: MediaSession) {
+        runCatching { super.onUpdateNotification(s, false) }
+            .onFailure { PlaybackNotifications.record(this, "Fallback failed: ${it.javaClass.simpleName}: ${it.message}") }
+    }
+
+    /** Any error while showing the player is noted; if the foreground start fails, post it normally. */
+    @OptIn(UnstableApi::class)
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (e: Exception) {
+            PlaybackNotifications.record(this, "${e.javaClass.simpleName}: ${e.message}")
+            if (startInForegroundRequired) postNormally(session)
+        }
     }
 
     private var bookButtons: Boolean? = null
@@ -135,6 +184,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(checkPosted)
         mediaSession?.run {
             player.release()
             release()

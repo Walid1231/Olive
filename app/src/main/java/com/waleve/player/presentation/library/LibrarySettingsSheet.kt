@@ -1,5 +1,10 @@
 package com.waleve.player.presentation.library
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import com.waleve.player.presentation.components.springClick
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -178,6 +183,34 @@ fun LibrarySettingsSheet(onDismiss: () -> Unit, vm: LibrarySettingsViewModel = h
                     { runCatching { lockCtx.startActivity(com.waleve.player.service.PlaybackNotifications.settingsIntent(lockCtx, lockProblem)) } },
                     height = 40.dp,
                 )
+            }
+            // "Check why": plain facts about what keeps the player away (screenshot-friendly)
+            var lockFacts by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+            Text(
+                if (lockFacts == null) "Not showing? Check why" else "Hide check",
+                color = GlassAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                modifier = Modifier.springClick {
+                    lockFacts = if (lockFacts == null) com.waleve.player.service.PlaybackNotifications.diagnose(lockCtx) else null
+                }.padding(vertical = 2.dp),
+            )
+            lockFacts?.let { facts ->
+                androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                    lockFacts = com.waleve.player.service.PlaybackNotifications.diagnose(lockCtx)
+                    onPauseOrDispose { }
+                }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GlassInk.copy(alpha = 0.05f)).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Play a song, then open this. A screenshot of it shows what's wrong.", color = GlassSub, fontSize = 11.5.sp)
+                    facts.forEach { (label, value) ->
+                        val bad = Regex("\\b(OFF|NOT|HIDDEN|RESTRICTED)\\b").containsMatchIn(value) || label == "Last problem"
+                        Row {
+                            Text(label, color = GlassSub, fontSize = 12.sp, modifier = Modifier.width(132.dp))
+                            Text(value, color = if (bad) Color(0xFFE5484D) else GlassInk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        }
+                    }
+                }
             }
             SettingRow("Hide voice notes & recordings", "WhatsApp voice notes, call recordings, ringtones and clips under 20 s", hideJunk, vm::setHideJunk)
             SettingRow("Find missing covers online", "Songs and audiobooks without artwork get a matching cover", autoCovers, vm::setAutoCovers)
