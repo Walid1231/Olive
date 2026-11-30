@@ -1,0 +1,102 @@
+name: UI shots
+
+on:
+  push:
+    branches: [ui-shots]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Placeholder google-services.json
+        run: |
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {"project_number": "000000000000", "project_id": "olive-ci", "storage_bucket": "olive-ci.appspot.com"},
+            "client": [{
+              "client_info": {"mobilesdk_app_id": "1:000000000000:android:0000000000000000", "android_client_info": {"package_name": "com.waleve.player"}},
+              "oauth_client": [],
+              "api_key": [{"current_key": "AIzaSyDUMMY-KEY-FOR-CI-BUILDS-000000000"}],
+              "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+      - name: Build x86_64 debug APK (emulator)
+        run: |
+          sed -i 's/include("arm64-v8a", "armeabi-v7a")/include("x86_64")/' app/build.gradle.kts
+          gradle :app:assembleDebug --stacktrace -q
+          ls -la app/build/outputs/apk/debug/
+      - name: Test song with a cover (2 min, tagged mp3)
+        run: |
+          pip install -q lameenc mutagen pillow
+          python3 - <<'PY'
+          import math, struct, lameenc
+          from PIL import Image, ImageDraw, ImageFilter
+          from mutagen.id3 import ID3, APIC, TIT2, TPE1, TALB
+          # cover: night-blue to magenta with a glowing shape, like a real album
+          W = 800
+          img = Image.new("RGB", (W, W))
+          d = ImageDraw.Draw(img)
+          for y in range(W):
+              t = y / W
+              d.line([(0, y), (W, y)], fill=(int(30 + 120 * t), int(40 + 10 * t), int(110 + 60 * (1 - t))))
+          glow = Image.new("RGB", (W, W), (0, 0, 0)); g = ImageDraw.Draw(glow)
+          g.ellipse([220, 160, 580, 520], fill=(240, 90, 170)); g.ellipse([300, 240, 500, 440], fill=(255, 200, 230))
+          img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(40)), 0.55)
+          d = ImageDraw.Draw(img)
+          d.rectangle([250, 560, 550, 580], fill=(255, 255, 255))
+          img.save("cover.jpg", quality=92)
+          enc = lameenc.Encoder(); enc.set_bit_rate(128); enc.set_in_sample_rate(44100); enc.set_channels(2); enc.set_quality(5)
+          pcm = bytearray()
+          for i in range(44100 * 120):
+              v = int(6000 * math.sin(2 * math.pi * 330 * i / 44100))
+              pcm += struct.pack("<hh", v, v)
+          open("OliveTest.mp3", "wb").write(enc.encode(bytes(pcm)) + enc.flush())
+          tags = ID3()
+          tags.add(TIT2(encoding=3, text="Someday")); tags.add(TPE1(encoding=3, text="Probe Artist")); tags.add(TALB(encoding=3, text="Human"))
+          tags.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=open("cover.jpg", "rb").read()))
+          tags.save("OliveTest.mp3")
+          PY
+          ls -la OliveTest.mp3
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QEMU_AUDIO_DRV: none
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: bash .github/probe/ui-shots.sh
+      - name: Save results to a branch
+        if: always()
+        run: |
+          git config user.name "probe-bot"; git config user.email "probe-bot@users.noreply.github.com"
+          git checkout --orphan probe-results
+          git rm -rf --cached . > /dev/null 2>&1 || true
+          git add -f probe-out
+          git commit -q -m "ui shots api ${{ matrix.api }}"
+          git push -f -q origin HEAD:refs/heads/ui-shots-results
