@@ -50,8 +50,8 @@ fun WaLeveAppContent() {
       val bgPlayer: PlayerViewModel = hiltViewModel()
       val bgState by bgPlayer.playerState.collectAsStateWithLifecycle()
       // Frosted glass: the tab bar + mini player blur the screen behind them
-      val hazeState = remember { dev.chrisbanes.haze.HazeState() }
-      var barHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+      val hazeState = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
+      var barHeightPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
       val density = androidx.compose.ui.platform.LocalDensity.current
       androidx.compose.runtime.CompositionLocalProvider(com.waleve.player.presentation.components.LocalHazeState provides hazeState) {
       com.waleve.player.presentation.components.GlassBackground(artwork = bgState.shownSong?.albumArtUri) {
