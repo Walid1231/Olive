@@ -643,10 +643,8 @@ private fun AudiobooksTab(
                             Modifier.size(50.dp).shadow(10.dp, CircleShape, ambientColor = GlassAccent, spotColor = GlassAccent).clip(CircleShape).background(GlassGradient),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                if (playingNow) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                if (playingNow) "Pause" else "Resume",
-                                tint = Color.White, modifier = Modifier.size(28.dp),
+                            com.waleve.player.presentation.components.PlayPauseIcon(
+                                playing = playingNow, color = Color.White, modifier = Modifier.size(24.dp),
                             )
                         }
                     }

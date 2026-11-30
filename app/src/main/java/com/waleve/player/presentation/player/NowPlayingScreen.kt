@@ -16,6 +16,11 @@ import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -210,17 +215,8 @@ fun NowPlayingScreen(
                 )
             }
         }
-        // Colour wash from the top, fading into the normal background
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to tint.copy(alpha = 0.62f),
-                    0.42f to tint.copy(alpha = 0.26f),
-                    0.80f to tint.copy(alpha = 0.06f),
-                    1f to Color.Transparent,
-                )
-            )
-        )
+        // The cover's colours drift slowly behind everything (a living background)
+        LivingBackdrop(tint)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -478,11 +474,21 @@ fun NowPlayingScreen(
             val displayPosition = if (isSeeking) seekPosition else playerState.currentPosition.toFloat()
             val duration = playerState.duration.toFloat().coerceAtLeast(1f)
             val fraction = (displayPosition / duration).coerceIn(0f, 1f)
+            // Touching the bar makes it thicker, grows the thumb and shows the time above your finger
+            val barH by androidx.compose.animation.core.animateDpAsState(
+                if (isSeeking) 8.dp else 4.dp, androidx.compose.animation.core.spring(stiffness = 700f), label = "barH",
+            )
+            val thumb by androidx.compose.animation.core.animateDpAsState(
+                if (isSeeking) 22.dp else 14.dp, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 600f), label = "thumb",
+            )
+            var barW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            var bubbleW by remember { androidx.compose.runtime.mutableIntStateOf(0) }
 
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(20.dp)
+                    .height(22.dp)
+                    .onSizeChanged { barW = it.width }
                     .pointerInput(Unit) {
                         detectTapGestures { offset ->
                             val newPos = (offset.x / size.width.toFloat() * duration).coerceIn(0f, duration)
@@ -513,7 +519,7 @@ fun NowPlayingScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(barH)
                         .clip(CircleShape)
                         .background(NpInk.copy(alpha = 0.10f))
                 )
@@ -521,26 +527,48 @@ fun NowPlayingScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction.coerceAtLeast(0.003f))
-                        .height(4.dp)
+                        .height(barH)
                         .clip(CircleShape)
                         .background(Brush.horizontalGradient(listOf(tint, GlassAccent)))
                 )
-                // Small thumb dot
-                if (fraction > 0.005f) {
+                // Thumb
+                if (fraction > 0.005f || isSeeking) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(fraction)
+                            .fillMaxWidth(fraction.coerceAtLeast(0.001f))
                             .wrapContentWidth(Alignment.End),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(14.dp)
+                                .size(thumb)
+                                .shadow(if (isSeeking) 8.dp else 0.dp, CircleShape, ambientColor = tint, spotColor = tint)
                                 .clip(CircleShape)
                                 .background(Color.White)
                                 .border(3.dp, tint, CircleShape),
                         )
                     }
+                }
+                // Time bubble above the finger
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isSeeking,
+                    enter = androidx.compose.animation.fadeIn(tween(120)) + androidx.compose.animation.scaleIn(initialScale = 0.7f),
+                    exit = androidx.compose.animation.fadeOut(tween(160)) + androidx.compose.animation.scaleOut(targetScale = 0.8f),
+                    modifier = Modifier.offset {
+                        val x = (fraction * barW - bubbleW / 2f).coerceIn(0f, (barW - bubbleW).coerceAtLeast(0).toFloat())
+                        androidx.compose.ui.unit.IntOffset(x.toInt(), -(40.dp).roundToPx())
+                    },
+                ) {
+                    Text(
+                        formatDuration(seekPosition.toLong()),
+                        color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
+                        modifier = Modifier
+                            .onSizeChanged { bubbleW = it.width }
+                            .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = tint, spotColor = tint)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.horizontalGradient(listOf(tint, GlassAccent)))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
                 }
             }
 
@@ -607,11 +635,10 @@ fun NowPlayingScreen(
                         ,
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (playerState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = "Play/Pause",
-                        tint = Color.White,
-                        modifier = Modifier.size(36.dp),
+                    com.waleve.player.presentation.components.PlayPauseIcon(
+                        playing = playerState.isPlaying,
+                        color = Color.White,
+                        modifier = Modifier.size(32.dp),
                     )
                 }
                 if (isBook) {
@@ -1164,4 +1191,44 @@ private fun formatBookLeft(ms: Long): String {
         m >= 1 -> "${m}m"
         else -> "<1m"
     }
+}
+
+/** Three soft blobs in the cover's colours, drifting slowly (redrawn only; no recomposition). */
+@Composable
+private fun LivingBackdrop(tint: Color) {
+    val second = remember(tint) { tint.shiftHue(40f, 0.08f) }
+    val third = remember(tint) { tint.shiftHue(-35f, -0.05f) }
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "living")
+    fun spec(ms: Int) = androidx.compose.animation.core.infiniteRepeatable<Float>(
+        tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        androidx.compose.animation.core.RepeatMode.Reverse,
+    )
+    val a = t.animateFloat(0f, 1f, spec(13_000), label = "a")
+    val b = t.animateFloat(0f, 1f, spec(17_000), label = "b")
+    val c = t.animateFloat(0f, 1f, spec(23_000), label = "c")
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val w = size.width
+            val h = size.height
+            fun blob(col: Color, alpha: Float, cx: Float, cy: Float, r: Float) = drawCircle(
+                Brush.radialGradient(listOf(col.copy(alpha = alpha), col.copy(alpha = 0f)), center = Offset(cx, cy), radius = r),
+                radius = r, center = Offset(cx, cy),
+            )
+            val av = a.value; val bv = b.value; val cv = c.value
+            blob(tint, 0.60f, w * (0.15f + 0.55f * av), h * (0.10f + 0.16f * bv), w * 1.0f)
+            blob(second, 0.40f, w * (0.90f - 0.60f * bv), h * (0.32f + 0.18f * cv), w * 0.85f)
+            blob(third, 0.30f, w * (0.25f + 0.50f * cv), h * (0.62f + 0.12f * av), w * 0.9f)
+            // Calmer towards the bottom so the controls stay easy to read
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to tint.copy(alpha = 0.04f)))
+        }
+    )
+}
+
+/** Same colour, hue turned by [degrees] and brightness nudged by [light]. */
+private fun Color.shiftHue(degrees: Float, light: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(this.toArgb(), hsv)
+    hsv[0] = (hsv[0] + degrees + 360f) % 360f
+    hsv[2] = (hsv[2] + light).coerceIn(0.15f, 1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
 }

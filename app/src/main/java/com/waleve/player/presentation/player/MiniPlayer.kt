@@ -187,10 +187,8 @@ fun MiniPlayer(
                         Modifier.size(26.dp), color = Color.White, strokeWidth = 2.5.dp,
                         trackColor = Color.White.copy(alpha = 0.25f),
                     )
-                } else Icon(
-                    imageVector = if (playerState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (playerState.isPlaying) "Pause" else "Play",
-                    tint = Color.White, modifier = Modifier.size(22.dp),
+                } else com.waleve.player.presentation.components.PlayPauseIcon(
+                    playing = playerState.isPlaying, color = Color.White, modifier = Modifier.size(19.dp),
                 )
             }
             Spacer(modifier = Modifier.width(4.dp))
