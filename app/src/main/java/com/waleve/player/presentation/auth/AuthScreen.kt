@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.auth
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,7 +75,7 @@ fun AuthScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().glass(RoundedCornerShape(32.dp), alpha = 0.65f, elevation = 12.dp).padding(horizontal = 24.dp, vertical = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

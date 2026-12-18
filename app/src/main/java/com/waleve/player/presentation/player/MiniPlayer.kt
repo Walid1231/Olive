@@ -172,7 +172,7 @@ fun MiniPlayer(
                 ) {
                     Icon(Icons.Rounded.Bedtime, "Sleep timer", tint = GlassAccent, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(3.dp))
-                    Text(if (sleepEot) "End" else formatSleep(sleepTimerRemaining), color = GlassAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(if (sleepEot) "End" else formatSleep(sleepTimerRemaining), style = com.waleve.player.presentation.components.tabularNums, color = GlassAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.width(6.dp))
             }
@@ -195,7 +195,7 @@ fun MiniPlayer(
             IconButton(onClick = {
                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onNext()
-            }, modifier = Modifier.size(38.dp)) {
+            }) {   // default IconButton size = a full 48 dp touch target
                 Icon(Icons.Filled.SkipNext, contentDescription = "Next", tint = GlassInk, modifier = Modifier.size(24.dp))
             }
         }

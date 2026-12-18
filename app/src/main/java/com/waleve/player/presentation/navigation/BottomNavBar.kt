@@ -12,6 +12,9 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,6 +124,8 @@ fun BottomNavBar(
             Box(
                 modifier = Modifier
                     .springClick(pressedScale = 0.88f) { onNavigate(item.route) }
+                    // TalkBack: "Library, tab, selected"
+                    .semantics { this.selected = selected; role = androidx.compose.ui.semantics.Role.Tab }
                     .clip(RoundedCornerShape(22.dp))
                     .then(if (selected) Modifier.background(GlassGradientH) else Modifier)
                     .padding(horizontal = if (selected) 14.dp else 11.dp, vertical = 11.dp),

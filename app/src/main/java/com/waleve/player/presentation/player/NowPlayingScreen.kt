@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.player
 
+import com.waleve.player.presentation.components.hangQuote
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.FastForward
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.VolumeDown
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.material.icons.rounded.Bolt
@@ -589,6 +591,7 @@ fun NowPlayingScreen(
                 ) {
                     Text(
                         formatDuration(seekPosition.toLong()),
+                        style = com.waleve.player.presentation.components.tabularNums,
                         color = deepTop, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
                         modifier = Modifier
                             .onSizeChanged { bubbleW = it.width }
@@ -601,7 +604,7 @@ fun NowPlayingScreen(
             }
 
             // Elapsed left, remaining right
-            val timeStyle = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")
+            val timeStyle = com.waleve.player.presentation.components.tabularNums
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -812,7 +815,8 @@ private fun LightSystemBars(isNightMode: Boolean) {
 private fun NpButton(description: String, box: androidx.compose.ui.unit.Dp, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier.springClick(onClick = onClick).size(box)
-            .semantics { contentDescription = description; role = androidx.compose.ui.semantics.Role.Button },
+            // One label for TalkBack (the glyph inside would otherwise be read a second time)
+            .clearAndSetSemantics { contentDescription = description; role = androidx.compose.ui.semantics.Role.Button },
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -1209,7 +1213,9 @@ private fun KaraokeLine(
 ) {
     var layout by remember { mutableStateOf<androidx.compose.ui.text.TextLayoutResult?>(null) }
     val weight = if (bold) FontWeight.ExtraBold else FontWeight.Bold
+    val hang = Modifier.hangQuote(text, androidx.compose.ui.text.TextStyle(fontSize = 20.sp, fontWeight = weight), centered = true)
     Box(modifier) {
+      Box(hang) {
         Text(text, color = base, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = weight, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Text(
             text, color = fill, fontSize = 20.sp, lineHeight = 27.sp, fontWeight = weight, textAlign = TextAlign.Center,
@@ -1233,6 +1239,7 @@ private fun KaraokeLine(
                 }
             },
         )
+      }
     }
 }
 

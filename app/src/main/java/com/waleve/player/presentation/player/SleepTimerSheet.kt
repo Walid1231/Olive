@@ -125,7 +125,7 @@ fun SleepTimerSheet(onDismiss: () -> Unit, vm: SleepTimerViewModel = hiltViewMod
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(if (endOfTrack) "End of" else formatSleep(remaining), color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = if (endOfTrack) 24.sp else 32.sp)
+                        Text(if (endOfTrack) "End of" else formatSleep(remaining), style = com.waleve.player.presentation.components.tabularNums, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = if (endOfTrack) 24.sp else 32.sp)
                         Text(if (endOfTrack) "this track" else "left", color = GlassSub, fontSize = 13.sp)
                     }
                 }

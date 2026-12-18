@@ -23,6 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -208,10 +209,15 @@ fun Modifier.springClick(
     this
         .onSizeChanged { sizePx = maxOf(it.width, it.height) }
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, enabled = enabled) {
+        .clickable(
+            interactionSource = source, indication = null, enabled = enabled,
+            role = androidx.compose.ui.semantics.Role.Button,
+        ) {
             if (haptic) hf.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onClick()
         }
+        // Small buttons still get a full 48 dp finger target (the visible part keeps its size)
+        .minimumInteractiveComponentSize()
 }
 
 /** Bright top-left → soft bottom-right hairline: the "lit edge" of real glass. */
@@ -264,7 +270,7 @@ fun GlassChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: M
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         icon?.let { Icon(it, null, tint = if (selected) Color.White else GlassAccent, modifier = Modifier.size(16.dp)) }
-        Text(label, color = if (selected) Color.White else GlassSub, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+        FitText(label, color = if (selected) Color.White else GlassSub, fontSize = 13.sp, fontWeight = FontWeight.Bold, minFontSize = 10.sp)
         if (count != null) {
             Text(
                 "$count",
@@ -426,7 +432,8 @@ fun GlassButton(
     ) {
         val t = if (enabled) tint else tint.copy(alpha = 0.4f)
         if (icon != null) { Icon(icon, null, tint = t, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = t, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 1)
+        // One line always: shrinks a little on small phones / big system fonts instead of wrapping
+        FitText(text, color = t, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, minFontSize = 10.sp)
     }
 }
 

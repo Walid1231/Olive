@@ -1,5 +1,6 @@
 package com.waleve.player.presentation.library
 
+import com.waleve.player.presentation.components.hangQuote
 import com.waleve.player.presentation.components.staggerIn
 import com.waleve.player.presentation.components.barInset
 import androidx.compose.animation.core.animateFloatAsState
@@ -151,9 +152,11 @@ fun BookPage(
                     corner = 24.dp, seed = albumName.hashCode(),
                 )
                 Spacer(Modifier.height(16.dp))
+                val bookTitle = albumName.ifBlank { "Untitled" }
                 Text(
-                    albumName.ifBlank { "Untitled" }, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp,
+                    bookTitle, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp,
                     lineHeight = 28.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    modifier = Modifier.hangQuote(bookTitle, androidx.compose.ui.text.TextStyle(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold), centered = true),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(artistName, color = GlassSub, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -309,7 +312,7 @@ private fun ChapterRow(
                     progress > 0f -> "${formatLength((song.duration - positionMs).coerceAtLeast(0L))} left · ${formatLength(song.duration)}"
                     else -> formatLength(song.duration)
                 },
-                color = GlassSub, fontSize = 12.sp, maxLines = 1,
+                style = com.waleve.player.presentation.components.tabularNums, color = GlassSub, fontSize = 12.sp, maxLines = 1,
             )
         }
         Box {
