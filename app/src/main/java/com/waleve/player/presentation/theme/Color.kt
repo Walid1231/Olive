@@ -69,6 +69,16 @@ val DividerColor   = Color(0xFF1E3345)
 object GlassMode {
     var dark by androidx.compose.runtime.mutableStateOf(false)
 }
+
+/** The playing song's cover colour (set by GlassBackground). Shadows take its hue. */
+object GlassShadow {
+    var tint by androidx.compose.runtime.mutableStateOf<Color?>(null)
+}
+
+/** A soft shadow in the cover's hue (darkened), never plain grey; navy-blue with no cover. */
+fun glassShadow(alpha: Float): Color =
+    (GlassShadow.tint?.let { androidx.compose.ui.graphics.lerp(it, Color.Black, 0.45f) } ?: Color(0xFF23305A))
+        .copy(alpha = alpha)
 private inline fun pick(light: Long, dark: Long) = Color(if (GlassMode.dark) dark else light)
 
 val GlassInk: Color         get() = pick(0xFF1C2333, 0xFFEEF1F8)

@@ -144,7 +144,7 @@ fun DiscoverContent(
             }
         }
         if (loading) item {
-            Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(16.dp), color = GlassAccent, strokeWidth = 2.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(if (home == null) "Loading music for you…" else "Refreshing…", color = GlassSub, fontSize = 12.sp)
@@ -223,7 +223,7 @@ private fun QuickSearches(onSearch: (String) -> Unit) {
 
 @Composable
 private fun ShelfHeader(section: YtSection) {
-    Column(Modifier.padding(horizontal = 20.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp)) {
         section.strapline?.let { strap ->
             val book = strap.equals("AUDIOBOOKS", ignoreCase = true)
             Row(
@@ -351,7 +351,7 @@ private fun NotInterestedSheet(item: YtItem, shelf: String, onDismiss: () -> Uni
         onDismissRequest = onDismiss,
         containerColor = com.waleve.player.presentation.theme.GlassPanel,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
             Text(item.title, color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (item.subtitle.isNotBlank()) Text(item.subtitle, color = GlassSub, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
@@ -505,7 +505,7 @@ private fun SkeletonShelf() {
     val t = rememberInfiniteTransition(label = "sk")
     val a by t.animateFloat(0.35f, 0.75f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "ska")
     Column(Modifier.graphicsLayer { alpha = a }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.padding(horizontal = 20.dp).width(160.dp).height(18.dp).clip(RoundedCornerShape(6.dp)).background(GlassInk.copy(alpha = 0.08f)))
+        Box(Modifier.padding(horizontal = 16.dp).width(160.dp).height(18.dp).clip(RoundedCornerShape(6.dp)).background(GlassInk.copy(alpha = 0.08f)))
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             repeat(3) { Box(Modifier.size(150.dp).clip(RoundedCornerShape(16.dp)).background(GlassInk.copy(alpha = 0.08f))) }
         }

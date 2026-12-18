@@ -622,7 +622,7 @@ private fun AudiobooksTab(
                 Box(
                     Modifier.springClick { if (isCurrent) onPlayPause() else onSongClick(book, idx) }
                         .fillMaxWidth().heightIn(min = 132.dp)
-                        .shadow(12.dp, RoundedCornerShape(26.dp), ambientColor = Color(0x3323305A), spotColor = Color(0x3323305A))
+                        .shadow(12.dp, RoundedCornerShape(26.dp), ambientColor = com.waleve.player.presentation.theme.glassShadow(0.2f), spotColor = com.waleve.player.presentation.theme.glassShadow(0.2f))
                         .clip(RoundedCornerShape(26.dp)),
                 ) {
                     Artwork(ch.albumArtUri, Modifier.matchParentSize(), corner = 0.dp, seed = ch.album.hashCode())

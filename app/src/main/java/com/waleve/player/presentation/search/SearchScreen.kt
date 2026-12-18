@@ -127,7 +127,7 @@ fun SearchScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 16.dp)   // same left edge as the search bar below
                     .padding(top = 6.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -506,7 +506,7 @@ private fun SearchResultCard(
                         color = accent, strokeWidth = 2.5.dp,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(downloadProgress.status, fontSize = 9.sp, color = accent, fontWeight = FontWeight.Bold)
+                    Text(downloadProgress.status, fontSize = 11.sp, color = accent, fontWeight = FontWeight.Bold)
                 }
             } else if (saved) {
                 Box(

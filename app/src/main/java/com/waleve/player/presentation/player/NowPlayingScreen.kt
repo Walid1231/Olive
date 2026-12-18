@@ -202,7 +202,7 @@ fun NowPlayingScreen(
     val coverColor = com.waleve.player.presentation.components.rememberCoverColor(song?.albumArtUri, GlassAccent)
     val tint by animateColorAsState(coverColor, tween(900), label = "coverTint")
     val deepTop = remember(tint) { tint.deep(0.34f) }
-    val deepBottom = remember(tint) { tint.shiftHue(-28f, 0f).deep(0.13f) }
+    val deepBottom = remember(tint) { tint.deep(0.13f) }   // same hue as the top, only darker
     val accent = remember(tint) { tint.bright() }          // artist name, active buttons
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -267,8 +267,11 @@ fun NowPlayingScreen(
                 animationSpec = tween(700),
                 label = "bgCover",
             ) { art: String? ->
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                // Blurred anyway: a small decode looks the same and is far cheaper to draw
+                val small = remember(art) { coil.request.ImageRequest.Builder(ctx).data(art).size(160).build() }
                 AsyncImage(
-                    model = art, contentDescription = null, contentScale = ContentScale.Crop,
+                    model = small, contentDescription = null, contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                         .graphicsLayer { alpha = 0.55f; scaleX = 1.25f; scaleY = 1.25f }
                         .blur(90.dp),
@@ -299,7 +302,7 @@ fun NowPlayingScreen(
                     drawContent()
                     // soft bottom edge: the picture fades out instead of ending in a line
                     drawRect(
-                        Brush.verticalGradient(0f to Color.Black, 0.55f to Color.Black, 1f to Color.Transparent),
+                        com.waleve.player.presentation.components.easedVerticalFade(Color.Black, fromAlpha = 1f, toAlpha = 0f, from = 0.5f, to = 1f),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                 },
@@ -331,16 +334,11 @@ fun NowPlayingScreen(
         // 4 · Scrims: status bar stays readable on top, the controls sit on a calm dark base
         Box(
             Modifier.fillMaxWidth().height(150.dp)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Transparent)))
+                .background(com.waleve.player.presentation.components.easedVerticalFade(Color.Black, fromAlpha = 0.32f, toAlpha = 0f))
         )
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.36f to Color.Transparent,
-                    0.62f to deepBottom.copy(alpha = 0.55f),
-                    1f to deepBottom.copy(alpha = 0.94f),
-                )
+                com.waleve.player.presentation.components.easedVerticalFade(deepBottom, fromAlpha = 0f, toAlpha = 0.94f, from = 0.34f, to = 1f)
             )
         )
         // Lyrics: everything behind dims a little more
@@ -371,8 +369,8 @@ fun NowPlayingScreen(
                 Box(Modifier.size(width = 40.dp, height = 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)))
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "PLAYING FROM", style = labelShadow, color = Color.White.copy(alpha = 0.62f),
-                    fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold,
+                    "PLAYING FROM", style = labelShadow, color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 11.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold,
                 )
                 Text(
                     contextLabel, style = labelShadow, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.Bold,
@@ -595,7 +593,7 @@ fun NowPlayingScreen(
                         color = deepTop, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp,
                         modifier = Modifier
                             .onSizeChanged { bubbleW = it.width }
-                            .shadow(10.dp, RoundedCornerShape(12.dp))
+                            .shadow(10.dp, RoundedCornerShape(12.dp), ambientColor = deepBottom, spotColor = deepBottom)
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.White)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1025,7 +1023,7 @@ private fun BudBattery(label: String?, level: Int, charging: Boolean, accent: Co
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (label != null) {
-            Text(label, color = NpInk.copy(alpha = 0.6f), fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+            Text(label, color = NpInk.copy(alpha = 0.72f), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
             Spacer(Modifier.width(5.dp))
         }
         Box(
@@ -1167,8 +1165,8 @@ private fun LyricsView(
                 val scale by animateFloatAsState(if (isActive) 1.1f else 1f, tween(350), label = "lyricScale")
                 val dim by animateColorAsState(
                     when {
-                        isActive -> NpInk.copy(alpha = 0.45f)
-                        isPast -> NpInk.copy(alpha = 0.55f)
+                        isActive -> NpInk.copy(alpha = 0.7f)    // the sung line stands out most
+                        isPast -> NpInk.copy(alpha = 0.4f)
                         else -> NpInk.copy(alpha = 0.32f)
                     },
                     tween(350), label = "lyricDim",
@@ -1273,8 +1271,9 @@ private fun formatBookLeft(ms: Long): String {
 /** Three soft blobs in the cover's colours, drifting slowly (redrawn only; no recomposition). */
 @Composable
 private fun LivingBackdrop(tint: Color) {
-    val second = remember(tint) { tint.shiftHue(40f, 0.08f) }
-    val third = remember(tint) { tint.shiftHue(-35f, -0.05f) }
+    // One hue, three lightnesses: the background never brings in colours the cover doesn't have
+    val second = remember(tint) { tint.shiftHue(0f, 0.12f) }
+    val third = remember(tint) { tint.shiftHue(0f, -0.10f) }
     val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "living")
     fun spec(ms: Int) = androidx.compose.animation.core.infiniteRepeatable<Float>(
         tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing),

@@ -281,7 +281,7 @@ fun FriendsScreen(
                                     ) {
                                         EqualizerBars()
                                         Spacer(Modifier.width(5.dp))
-                                        Text("LIVE", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
+                                        Text("LIVE", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp)
                                     }
                                 },
                             )

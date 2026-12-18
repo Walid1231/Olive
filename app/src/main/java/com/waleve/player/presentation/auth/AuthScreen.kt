@@ -101,7 +101,7 @@ fun AuthScreen(
             Spacer(Modifier.height(22.dp))
             Row(
                 Modifier.fillMaxWidth().height(54.dp)
-                    .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = Color(0x1423305A), spotColor = Color(0x1423305A))
+                    .shadow(6.dp, RoundedCornerShape(20.dp), ambientColor = com.waleve.player.presentation.theme.glassShadow(0.08f), spotColor = com.waleve.player.presentation.theme.glassShadow(0.08f))
                     .clip(RoundedCornerShape(20.dp)).background(com.waleve.player.presentation.theme.GlassMenu)
                     .border(1.dp, GlassInk.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
                     .clickable(enabled = !isSigningIn) {

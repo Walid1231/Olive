@@ -396,9 +396,9 @@ private fun ProfileInfoCard(label: String, value: String, gc: GhibliColors) {
         Column(Modifier.padding(16.dp)) {
             Text(
                 label.uppercase(),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = gc.textPrimary.copy(alpha = 0.50f),
+                color = gc.textPrimary.copy(alpha = 0.62f),
                 letterSpacing = 1.sp,
             )
             Spacer(Modifier.height(4.dp))

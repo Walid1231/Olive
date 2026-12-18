@@ -96,7 +96,7 @@ fun BottomNavBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp)
-            .shadow(18.dp, shape, ambientColor = Color(0x2223305A), spotColor = Color(0x2223305A))
+            .shadow(18.dp, shape, ambientColor = com.waleve.player.presentation.theme.glassShadow(0.13f), spotColor = com.waleve.player.presentation.theme.glassShadow(0.13f))
             .clip(shape)
             // Frosted glass on Android 12+: what scrolls behind shows through, blurred
             .frosted(shape)

@@ -222,9 +222,9 @@ val WaLeveTypography = Typography(
     ),
     labelSmall = TextStyle(
         fontFamily = OutfitFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 10.sp,
-        lineHeight = 14.sp,
+        fontWeight = FontWeight.SemiBold,   // small text over glass: never thin
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
         color = SageMuted,
     ),
 )

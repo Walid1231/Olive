@@ -223,7 +223,7 @@ private fun HeroFormatCard(f: MediaFormat, onClick: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Rounded.Bolt, null, tint = Color.White, modifier = Modifier.size(11.dp))
-                        Text("BEST", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                        Text("BEST", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                     }
                 }
                 Text(look.subtitle, color = GlassSub, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

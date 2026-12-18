@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
             provider.view.animate().alpha(0f).setStartDelay(120).setDuration(360)
                 .withEndAction { runCatching { provider.remove() } }.start()
         }
+        preferHighRefreshRate()
         handleShare(intent)
         // Only on a fresh start: after rotation the same intent would open Now Playing again
         if (savedInstanceState == null) com.waleve.player.presentation.PlayerOpenRequest.handle(intent)
@@ -94,6 +95,23 @@ class MainActivity : ComponentActivity() {
     private fun handleShare(intent: android.content.Intent?) {
         if (intent?.action == android.content.Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
             com.waleve.player.data.download.SharedLinkInbox.offer(intent.getStringExtra(android.content.Intent.EXTRA_TEXT))
+        }
+    }
+
+    /**
+     * Run at the screen's fastest refresh rate (90 / 120 Hz) at the current resolution. Many phones
+     * keep apps at 60 Hz unless they ask; animations, scrolling and the seek bar then look smoother.
+     * Battery saver and the phone's own settings still win.
+     */
+    private fun preferHighRefreshRate() = runCatching {
+        val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+        d ?: return@runCatching
+        val cur = d.mode
+        val best = d.supportedModes
+            .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+            .maxByOrNull { it.refreshRate } ?: return@runCatching
+        if (best.modeId != cur.modeId && best.refreshRate > cur.refreshRate) {
+            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
         }
     }
 

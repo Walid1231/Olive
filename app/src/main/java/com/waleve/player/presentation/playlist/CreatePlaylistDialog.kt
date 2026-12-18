@@ -93,7 +93,7 @@ fun CreatePlaylistDialog(
                                     tint = gc.textMuted,
                                     modifier = Modifier.size(24.dp),
                                 )
-                                Text("Icon", fontSize = 10.sp, color = gc.textMuted)
+                                Text("Icon", fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = gc.textMuted)
                             }
                         }
                     }

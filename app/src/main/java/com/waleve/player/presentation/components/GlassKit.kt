@@ -98,6 +98,9 @@ val GlassGradientH: Brush = Brush.horizontalGradient(listOf(GlassAccentLight, Gl
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier, artwork: String? = null, content: @Composable BoxScope.() -> Unit) {
     val dark = GlassMode.dark
+    // Shadows across the app take the playing cover's hue (tinted, not grey)
+    val coverTint = rememberCoverColor(artwork, Color(0xFF23305A))
+    androidx.compose.runtime.SideEffect { com.waleve.player.presentation.theme.GlassShadow.tint = if (artwork != null) coverTint else null }
     val mint = GlassBlobMint; val lilac = GlassBlobLilac; val sky = GlassBlobSky; val peach = GlassBlobPeach
     Box(
         modifier = modifier
@@ -232,7 +235,7 @@ fun Modifier.glass(
     elevation: Dp = 0.dp,
     border: Boolean = true,
 ): Modifier = this
-    .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, ambientColor = Color(0x1423305A), spotColor = Color(0x1423305A)) else Modifier)
+    .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, ambientColor = com.waleve.player.presentation.theme.glassShadow(0.08f), spotColor = com.waleve.player.presentation.theme.glassShadow(0.08f)) else Modifier)
     .clip(shape)
     .background(GlassFill.copy(alpha = if (GlassMode.dark) (alpha * 0.92f).coerceAtMost(0.9f) else alpha))
     .then(if (border) Modifier.border(1.dp, GlassEdge, shape) else Modifier)
@@ -581,7 +584,7 @@ fun PhotoCard(
     Box(
         modifier = modifier
             .then(if (onClick != null) Modifier.springClick(pressedScale = 0.96f, onClick = onClick) else Modifier)
-            .shadow(10.dp, RoundedCornerShape(corner), ambientColor = Color(0x3323305A), spotColor = Color(0x3323305A))
+            .shadow(10.dp, RoundedCornerShape(corner), ambientColor = com.waleve.player.presentation.theme.glassShadow(0.2f), spotColor = com.waleve.player.presentation.theme.glassShadow(0.2f))
             .clip(RoundedCornerShape(corner))
             .border(1.dp, GlassEdge, RoundedCornerShape(corner)),
     ) {

@@ -418,7 +418,7 @@ private fun Bubble(m: com.waleve.player.domain.model.ChatMessage, mine: Boolean)
             val emojiOnly = m.text.length <= 4 && m.text.none { it.isLetterOrDigit() }
             Text(m.text, color = if (mine) Color.White else GlassInk, fontSize = if (emojiOnly) 24.sp else 14.sp)
         }
-        Text(clock(m.at), color = GlassMuted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+        Text(clock(m.at), color = GlassMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
     }
 }
 

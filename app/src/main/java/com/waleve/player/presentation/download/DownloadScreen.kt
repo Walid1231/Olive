@@ -125,7 +125,7 @@ fun DownloadScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         // ── Header: just words ──
-        Column(Modifier.padding(horizontal = 22.dp).padding(top = 10.dp, bottom = 16.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 16.dp)) {   // same edge as the content
             Text("Download", color = GlassInk, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp)
             Text("Paste a link, or share one to Olive from any app", color = GlassSub, fontSize = 13.5.sp)
         }
