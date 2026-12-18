@@ -67,6 +67,15 @@ fun WaLeveAppContent() {
                 }
             }
         }
+        // Tapped the player notification → open Now Playing (once)
+        val openPlayer by PlayerOpenRequest.pending.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(openPlayer) {
+            if (!openPlayer) return@LaunchedEffect
+            PlayerOpenRequest.pending.value = false
+            if (navController.currentDestination?.hasRoute(NowPlayingRoute::class) != true) runCatching {
+                navController.navigate(NowPlayingRoute) { launchSingleTop = true }
+            }
+        }
         val playerViewModel: PlayerViewModel = hiltViewModel()
         val playerState by playerViewModel.playerState.collectAsStateWithLifecycle()
         val sleepTimerRemaining by playerViewModel.sleepTimerRemaining.collectAsStateWithLifecycle()

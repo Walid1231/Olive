@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
                 .withEndAction { runCatching { provider.remove() } }.start()
         }
         handleShare(intent)
+        // Only on a fresh start: after rotation the same intent would open Now Playing again
+        if (savedInstanceState == null) com.waleve.player.presentation.PlayerOpenRequest.handle(intent)
         enableEdgeToEdge()
         requestRequiredPermissions()
         together.start()
@@ -83,7 +85,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleShare(intent)
+        com.waleve.player.presentation.PlayerOpenRequest.handle(intent)
     }
 
     /** A link shared to Olive → open the Download page with it. */

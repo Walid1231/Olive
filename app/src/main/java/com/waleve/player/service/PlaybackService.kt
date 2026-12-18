@@ -9,7 +9,6 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import android.app.PendingIntent
 import android.content.Intent
-import com.waleve.player.MainActivity
 
 class PlaybackService : MediaSessionService() {
 
@@ -73,15 +72,15 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        val intent = Intent(this, MainActivity::class.java)
+        // Tapping the notification / lock-screen player opens Now Playing
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,
-            intent,
+            com.waleve.player.presentation.PlayerOpenRequest.intent(this),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        mediaSession = MediaSession.Builder(this, player)
+        mediaSession = MediaSession.Builder(this, PreviousGoesBack(player))
             .setSessionActivity(pendingIntent)
             .setCallback(SessionCallback())
             .build()
@@ -191,6 +190,17 @@ class PlaybackService : MediaSessionService() {
         }
         mediaSession = null
         super.onDestroy()
+    }
+}
+
+/**
+ * ⏮ in the notification, on the lock screen and on headphones goes to the previous song, the same
+ * as ⏮ inside Olive. Media3's default restarts the song instead once it's past 3 seconds, so the
+ * button looked like it did nothing.
+ */
+private class PreviousGoesBack(player: androidx.media3.common.Player) : androidx.media3.common.ForwardingPlayer(player) {
+    override fun seekToPrevious() {
+        if (hasPreviousMediaItem()) seekToPreviousMediaItem() else seekTo(0)
     }
 }
 
